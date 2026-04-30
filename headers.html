@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetViz - Protocol Headers</title>
+  <meta name="description" content="Detailed graphical representation of network protocol headers.">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-light">
+  
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand fw-bold" href="index.html">NetViz Docs</a>
+    </div>
+  </nav>
+
+  <div class="container-fluid">
+    <div class="row">
+      <!-- Sidebar -->
+      <nav id="sidebarMenu" class="col-md-3 col-lg-2 d-md-block bg-white sidebar collapse border-end vh-100 py-3 fixed-sidebar">
+        <div class="position-sticky">
+          <ul class="nav flex-column px-2">
+            <li class="nav-item">
+              <span class="nav-link text-muted small fw-bold text-uppercase pb-2">Network Tools</span>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="index.html">
+                CIDR Visualizer
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link active" aria-current="page" href="headers.html">
+                Protocol Headers
+              </a>
+            </li>
+            <li class="nav-item mt-3">
+              <span class="nav-link text-muted small fw-bold text-uppercase pb-2">Future Modules</span>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link text-muted" href="#" style="pointer-events: none;">
+                Subnet Calculator
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link text-muted" href="#" style="pointer-events: none;">
+                IPv6 Tools
+              </a>
+            </li>
+          </ul>
+        </div>
+      </nav>
+
+      <!-- Main content -->
+      <main class="col-md-9 ms-sm-auto col-lg-10 px-md-5 py-4">
+        <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+          <h1 class="h2 fw-bold text-dark">Protocol Headers</h1>
+        </div>
+        
+        <p class="lead text-muted mb-4">Interactive graphical representations of network packet headers. Switch between protocols to view their structures.</p>
+
+        <!-- Protocol Tabs -->
+        <ul class="nav nav-pills mb-4 border-bottom pb-3" id="headerTabs">
+          <li class="nav-item">
+            <a class="nav-link fw-semibold" href="#" data-protocol="eth">Ethernet (MAC)</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link fw-semibold" href="#" data-protocol="vlan">VLAN (802.1Q)</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link active fw-semibold" href="#" data-protocol="ipv4">IPv4 Header</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link fw-semibold" href="#" data-protocol="tcp">TCP Header</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link fw-semibold" href="#" data-protocol="udp">UDP Header</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link fw-semibold" href="#" data-protocol="app">HTTP (Application)</a>
+          </li>
+        </ul>
+
+        <!-- Context Diagram -->
+        <div class="card border border-light-subtle shadow-sm mb-4">
+          <div class="card-header bg-white border-bottom-0 pt-4 pb-0">
+            <h5 class="mb-0 fw-semibold text-dark">Encapsulation Context</h5>
+          </div>
+          <div class="card-body">
+            <p class="text-muted small mb-3">Showing where the selected header fits inside a standard frame transmission.</p>
+            <div id="encap-bar" class="d-flex w-100 text-center text-uppercase fw-bold small rounded overflow-hidden shadow-sm user-select-none" style="height: 50px; line-height: 50px;">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Header Grids -->
+        <div class="row">
+          <div class="col-xl-8 mb-4">
+            <div class="card border border-light-subtle shadow-sm h-100">
+              <div class="card-header bg-white border-bottom-0 pt-4 pb-0 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-semibold text-dark" id="grid-title">IPv4 Header Layout</h5>
+                <span class="badge bg-light text-secondary border" id="grid-badge">Min Size: 20 Bytes</span>
+              </div>
+              <div class="card-body">
+                <!-- Scale / Bit numbers -->
+                <div class="d-flex text-muted small fw-bold mb-1 px-1" style="font-size: 0.7rem;">
+                  <div style="width: 12.5%;">0</div>
+                  <div style="width: 12.5%;">4</div>
+                  <div style="width: 25%;">8</div>
+                  <div style="width: 50%;">16<span class="float-end">31</span></div>
+                </div>
+
+                <!-- Ethernet Grid -->
+                <div id="grid-eth" class="ip-header-grid user-select-none d-none">
+                  <!-- Row 1 -->
+                  <div class="ip-header-row">
+                    <div class="ip-field" data-field="eth-dest1" style="width: 100%;">Destination MAC (first 4 bytes)<br><small>32 bits</small></div>
+                  </div>
+                  <!-- Row 2 -->
+                  <div class="ip-header-row">
+                    <div class="ip-field" data-field="eth-dest2" style="width: 50%;">Destination MAC (last 2 bytes)<br><small>16 bits</small></div>
+                    <div class="ip-field" data-field="eth-src1" style="width: 50%;">Source MAC (first 2 bytes)<br><small>16 bits</small></div>
+                  </div>
+                  <!-- Row 3 -->
+                  <div class="ip-header-row">
+                    <div class="ip-field" data-field="eth-src2" style="width: 100%;">Source MAC (last 4 bytes)<br><small>32 bits</small></div>
+                  </div>
+                  <!-- Row 4 -->
+                  <div class="ip-header-row">
+                    <div class="ip-field" data-field="eth-type" style="width: 50%;">EtherType (e.g. IPv4/ARP)<br><small>16 bits</small></div>
+                    <div class="ip-field bg-light text-muted" data-field="eth-payload" style="width: 50%;">Payload Data begins...<br><small>Variable</small></div>
+                  </div>
+                </div>
+
+                <!-- VLAN Grid -->
+                <div id="grid-vlan" class="ip-header-grid user-select-none d-none">
+                  <!-- Row 1 -->
+                  <div class="ip-header-row">
+                    <div class="ip-field" data-field="vlan-dest1" style="width: 100%;">Destination MAC (first 4 bytes)<br><small>32 bits</small></div>
+                  </div>
+                  <!-- Row 2 -->
+                  <div class="ip-header-row">
+                    <div class="ip-field" data-field="vlan-dest2" style="width: 50%;">Destination MAC (last 2 bytes)<br><small>16 bits</small></div>
+                    <div class="ip-field" data-field="vlan-src1" style="width: 50%;">Source MAC (first 2 bytes)<br><small>16 bits</small></div>
+                  </div>
+                  <!-- Row 3 -->
+                  <div class="ip-header-row">
+                    <div class="ip-field" data-field="vlan-src2" style="width: 100%;">Source MAC (last 4 bytes)<br><small>32 bits</small></div>
+                  </div>
+                  <!-- Row 4 (802.1Q Tag) -->
+                  <div class="ip-header-row">
+                    <div class="ip-field bg-info bg-opacity-10" data-field="vlan-tpid" style="width: 50%;">TPID (0x8100)<br><small>16 bits</small></div>
+                    <div class="ip-field bg-info bg-opacity-10" data-field="vlan-pcp" style="width: 9.375%;">PCP<br><small>3 bits</small></div>
+                    <div class="ip-field bg-info bg-opacity-10" data-field="vlan-dei" style="width: 3.125%;">DEI<br><small>1 bit</small></div>
+                    <div class="ip-field bg-info bg-opacity-10" data-field="vlan-vid" style="width: 37.5%;">VLAN ID (VID)<br><small>12 bits</small></div>
+                  </div>
+                  <!-- Row 5 -->
+                  <div class="ip-header-row">
+                    <div class="ip-field" data-field="vlan-type" style="width: 50%;">EtherType (Original)<br><small>16 bits</small></div>
+                    <div class="ip-field bg-light text-muted" data-field="vlan-payload" style="width: 50%;">Payload Data begins...<br><small>Variable</small></div>
+                  </div>
+                </div>
+
+                <!-- IPv4 Grid -->
+                <div id="grid-ipv4" class="ip-header-grid user-select-none">
+                  <!-- Row 1 -->
+                  <div class="ip-header-row">
+                    <div class="ip-field" data-field="ipv4-version" style="width: 12.5%;">Version<br><small>4 bits</small></div>
+                    <div class="ip-field" data-field="ipv4-ihl" style="width: 12.5%;">IHL<br><small>4 bits</small></div>
+                    <div class="ip-field" data-field="ipv4-tos" style="width: 25%;">Type of Service (DSCP/ECN)<br><small>8 bits</small></div>
+                    <div class="ip-field" data-field="ipv4-length" style="width: 50%;">Total Length<br><small>16 bits</small></div>
+                  </div>
+                  <!-- Row 2 -->
+                  <div class="ip-header-row">
+                    <div class="ip-field" data-field="ipv4-id" style="width: 50%;">Identification<br><small>16 bits</small></div>
+                    <div class="ip-field" data-field="ipv4-flags" style="width: 9.375%;">Flags<br><small>3 bits</small></div>
+                    <div class="ip-field" data-field="ipv4-offset" style="width: 40.625%;">Fragment Offset<br><small>13 bits</small></div>
+                  </div>
+                  <!-- Row 3 -->
+                  <div class="ip-header-row">
+                    <div class="ip-field" data-field="ipv4-ttl" style="width: 25%;">Time to Live (TTL)<br><small>8 bits</small></div>
+                    <div class="ip-field" data-field="ipv4-protocol" style="width: 25%;">Protocol<br><small>8 bits</small></div>
+                    <div class="ip-field" data-field="ipv4-checksum" style="width: 50%;">Header Checksum<br><small>16 bits</small></div>
+                  </div>
+                  <!-- Row 4 -->
+                  <div class="ip-header-row">
+                    <div class="ip-field" data-field="ipv4-src" style="width: 100%;">Source IP Address<br><small>32 bits</small></div>
+                  </div>
+                  <!-- Row 5 -->
+                  <div class="ip-header-row">
+                    <div class="ip-field" data-field="ipv4-dst" style="width: 100%;">Destination IP Address<br><small>32 bits</small></div>
+                  </div>
+                  <!-- Row 6 -->
+                  <div class="ip-header-row">
+                    <div class="ip-field bg-light text-muted" data-field="ipv4-options" style="width: 100%;">Options (If IHL > 5) & Padding<br><small>Variable</small></div>
+                  </div>
+                </div>
+
+                <!-- TCP Grid -->
+                <div id="grid-tcp" class="ip-header-grid user-select-none d-none">
+                  <!-- Row 1 -->
+                  <div class="ip-header-row">
+                    <div class="ip-field" data-field="tcp-src" style="width: 50%;">Source Port<br><small>16 bits</small></div>
+                    <div class="ip-field" data-field="tcp-dst" style="width: 50%;">Destination Port<br><small>16 bits</small></div>
+                  </div>
+                  <!-- Row 2 -->
+                  <div class="ip-header-row">
+                    <div class="ip-field" data-field="tcp-seq" style="width: 100%;">Sequence Number<br><small>32 bits</small></div>
+                  </div>
+                  <!-- Row 3 -->
+                  <div class="ip-header-row">
+                    <div class="ip-field" data-field="tcp-ack" style="width: 100%;">Acknowledgment Number<br><small>32 bits</small></div>
+                  </div>
+                  <!-- Row 4 -->
+                  <div class="ip-header-row">
+                    <div class="ip-field" data-field="tcp-offset" style="width: 12.5%;">Data Offset<br><small>4 bits</small></div>
+                    <div class="ip-field" data-field="tcp-reserved" style="width: 9.375%;">Reserved<br><small>3 bits</small></div>
+                    <div class="ip-field" data-field="tcp-flags" style="width: 28.125%;">Flags (NS, CWR, ECE, URG, ...)<br><small>9 bits</small></div>
+                    <div class="ip-field" data-field="tcp-window" style="width: 50%;">Window Size<br><small>16 bits</small></div>
+                  </div>
+                  <!-- Row 5 -->
+                  <div class="ip-header-row">
+                    <div class="ip-field" data-field="tcp-checksum" style="width: 50%;">Checksum<br><small>16 bits</small></div>
+                    <div class="ip-field" data-field="tcp-urgent" style="width: 50%;">Urgent Pointer<br><small>16 bits</small></div>
+                  </div>
+                  <!-- Row 6 -->
+                  <div class="ip-header-row">
+                    <div class="ip-field bg-light text-muted" data-field="tcp-options" style="width: 100%;">Options & Padding<br><small>Variable</small></div>
+                  </div>
+                </div>
+
+                <!-- UDP Grid -->
+                <div id="grid-udp" class="ip-header-grid user-select-none d-none">
+                  <!-- Row 1 -->
+                  <div class="ip-header-row">
+                    <div class="ip-field" data-field="udp-src" style="width: 50%;">Source Port<br><small>16 bits</small></div>
+                    <div class="ip-field" data-field="udp-dst" style="width: 50%;">Destination Port<br><small>16 bits</small></div>
+                  </div>
+                  <!-- Row 2 -->
+                  <div class="ip-header-row">
+                    <div class="ip-field" data-field="udp-length" style="width: 50%;">Length<br><small>16 bits</small></div>
+                    <div class="ip-field" data-field="udp-checksum" style="width: 50%;">Checksum<br><small>16 bits</small></div>
+                  </div>
+                </div>
+
+                <!-- App Grid (HTTP) -->
+                <div id="grid-app" class="ip-header-grid user-select-none d-none">
+                  <!-- Row 1: Request Line -->
+                  <div class="ip-header-row">
+                    <div class="ip-field" data-field="http-method" style="width: 25%;">Method (e.g. GET)<br><small>Text</small></div>
+                    <div class="ip-field" data-field="http-uri" style="width: 50%;">URI (e.g. /index.html)<br><small>Text</small></div>
+                    <div class="ip-field" data-field="http-version" style="width: 25%;">Version (e.g. HTTP/1.1)<br><small>Text</small></div>
+                  </div>
+                  <!-- Row 2: Headers -->
+                  <div class="ip-header-row">
+                    <div class="ip-field" data-field="http-headers" style="width: 100%;">HTTP Headers (Host, User-Agent, Accept, etc.)<br><small>Key: Value format</small></div>
+                  </div>
+                  <!-- Row 3: Blank Line -->
+                  <div class="ip-header-row">
+                    <div class="ip-field bg-light text-muted" data-field="http-blank" style="width: 100%;">CRLF (Blank Line)<br><small>Separator</small></div>
+                  </div>
+                  <!-- Row 4: Body -->
+                  <div class="ip-header-row">
+                    <div class="ip-field" data-field="http-body" style="width: 100%; height: 100px;">Message Body / Data Payload<br><small>HTML, JSON, Image, etc.</small></div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+          <!-- Info Panel -->
+          <div class="col-xl-4 mb-4">
+            <div class="card border border-primary-subtle shadow-sm h-100" id="info-panel">
+              <div class="card-header bg-primary text-white pt-3 pb-3">
+                <h5 class="mb-0 fw-semibold" id="info-title">Select a Field</h5>
+              </div>
+              <div class="card-body bg-light">
+                <p class="mb-2"><strong class="text-secondary small text-uppercase">Size:</strong> <span id="info-size" class="fw-semibold text-dark">-</span></p>
+                <hr class="my-3 text-secondary">
+                <div id="info-desc" class="text-dark">
+                  Click on any field in the header diagram to see its detailed explanation, purpose, and usage in networking.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="headers.js"></script>
+</body>
+</html>
