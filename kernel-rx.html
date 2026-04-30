@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetViz - Linux Kernel RX Path</title>
+  <meta name="description" content="Visualizing the Linux Network Stack Receive (RX) Path.">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .stack-container {
+      display: flex;
+      flex-direction: column-reverse; /* Bottom up */
+      gap: 15px;
+      padding: 30px 20px;
+      background: #f8fafc;
+      border-radius: 12px;
+      border: 2px dashed #cbd5e1;
+      position: relative;
+    }
+    .stack-layer {
+      padding: 15px;
+      border-radius: 8px;
+      border: 2px solid #94a3b8;
+      background: white;
+      text-align: center;
+      position: relative;
+      z-index: 2;
+      transition: all 0.3s;
+      width: 60%;
+      margin: 0 auto;
+    }
+    .stack-layer.active {
+      border-color: #3b82f6;
+      box-shadow: 0 0 15px rgba(59, 130, 246, 0.4);
+      transform: scale(1.05);
+    }
+    
+    .layer-hardware { background: #e2e8f0; }
+    .layer-kernel { background: #cbd5e1; }
+    .layer-userspace { background: #f1f5f9; border-style: dashed; }
+    
+    .packet {
+      width: 24px;
+      height: 24px;
+      background: #ef4444; /* Red packet to stand out */
+      border-radius: 50%;
+      position: absolute;
+      left: 10%; /* Move up on the side to not block text */
+      transform: translateY(-50%);
+      z-index: 10;
+      transition: top 1s ease-in-out, background-color 0.5s;
+      opacity: 0;
+      box-shadow: 0 0 10px #ef4444;
+    }
+    .packet.active {
+      opacity: 1;
+    }
+
+    .log-panel {
+      height: 600px;
+      overflow-y: auto;
+      border-left: 3px solid #dee2e6;
+      padding-left: 15px;
+    }
+    
+    .sys-boundary {
+      text-align: center;
+      font-weight: bold;
+      color: #dc3545;
+      text-transform: uppercase;
+      font-size: 0.8rem;
+      letter-spacing: 2px;
+      border-top: 2px dashed #dc3545;
+      margin: 5px auto;
+      width: 80%;
+      padding-top: 5px;
+    }
+  </style>
+</head>
+<body class="bg-light">
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand fw-bold" href="index.html">NetViz Docs</a>
+    </div>
+  </nav>
+
+  <div class="container-fluid">
+    <div class="row">
+      <!-- Sidebar will be added via python script -->
+      <nav id="sidebarMenu" class="col-md-3 col-lg-2 d-md-block bg-white sidebar collapse border-end vh-100 py-3 fixed-sidebar">
+        <div class="position-sticky">
+          <ul class="nav flex-column px-2">
+            <li class="nav-item">
+              <span class="nav-link text-muted small fw-bold text-uppercase pb-2">Network Tools</span>
+            </li>
+            <li class="nav-item"><a class="nav-link" href="index.html">CIDR Visualizer</a></li>
+            <li class="nav-item"><a class="nav-link" href="headers.html">Protocol Headers</a></li>
+            <li class="nav-item"><a class="nav-link" href="dhcp.html">DHCP Animation</a></li>
+            <li class="nav-item"><a class="nav-link" href="vlan-domain.html">VLAN Domains</a></li>
+            <li class="nav-item"><a class="nav-link" href="vlan-trunk.html">Access & Trunk Links</a></li>
+            <li class="nav-item"><a class="nav-link active" aria-current="page" href="kernel-rx.html">Kernel RX Path</a></li>
+            <li class="nav-item mt-3">
+              <span class="nav-link text-muted small fw-bold text-uppercase pb-2">Future Modules</span>
+            </li>
+            <li class="nav-item"><a class="nav-link text-muted" href="#" style="pointer-events: none;">Subnet Calculator</a></li>
+            <li class="nav-item"><a class="nav-link text-muted" href="#" style="pointer-events: none;">IPv6 Tools</a></li>
+          </ul>
+        </div>
+      </nav>
+
+      <!-- Main content -->
+      <main class="col-md-9 ms-sm-auto col-lg-10 px-md-5 py-4">
+        <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+          <h1 class="h2 fw-bold text-dark">Linux Kernel RX Path</h1>
+        </div>
+        
+        <p class="lead text-muted mb-4">An in-depth visualization of a packet's journey from the physical wire up to a user-space application.</p>
+
+        <div class="row">
+          <div class="col-xl-7 mb-4">
+            <div class="card border border-light-subtle shadow-sm">
+              <div class="card-header bg-white pt-3 pb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h5 class="mb-0 fw-semibold text-dark">RX Architecture Canvas</h5>
+                <div class="btn-group">
+                  <button id="btn-start" class="btn btn-sm btn-primary">Receive Packet (Start RX)</button>
+                  <button id="btn-reset" class="btn btn-sm btn-outline-secondary">Reset</button>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="stack-container" id="canvas">
+                  
+                  <div class="packet" id="packet"></div>
+
+                  <!-- 1. NIC -->
+                  <div class="stack-layer layer-hardware" id="layer-nic">
+                    <h5 class="fw-bold text-dark mb-1">1. NIC (Hardware)</h5>
+                    <div class="small text-muted">Receives electrical/optical signals</div>
+                  </div>
+                  
+                  <!-- 2. DMA -->
+                  <div class="stack-layer layer-hardware" id="layer-dma">
+                    <h5 class="fw-bold text-dark mb-1">2. Ring Buffer (RAM)</h5>
+                    <div class="small text-muted">DMA copies packet to memory (sk_buff)</div>
+                  </div>
+                  
+                  <!-- 3. Hard IRQ -->
+                  <div class="stack-layer layer-kernel" id="layer-hardirq">
+                    <h5 class="fw-bold text-dark mb-1">3. Hardware IRQ</h5>
+                    <div class="small text-muted">Interrupt sent to CPU</div>
+                  </div>
+                  
+                  <!-- 4. SoftIRQ -->
+                  <div class="stack-layer layer-kernel" id="layer-softirq">
+                    <h5 class="fw-bold text-dark mb-1">4. SoftIRQ / NAPI</h5>
+                    <div class="small text-muted">net_rx_action polls ring buffer</div>
+                  </div>
+                  
+                  <!-- 5. TCP/IP Stack -->
+                  <div class="stack-layer layer-kernel" id="layer-stack">
+                    <h5 class="fw-bold text-dark mb-1">5. Protocol Stack</h5>
+                    <div class="small text-muted">L3 (ip_rcv) -> L4 (tcp_v4_rcv) -> Netfilter</div>
+                  </div>
+                  
+                  <!-- 6. Socket -->
+                  <div class="stack-layer layer-kernel" id="layer-socket">
+                    <h5 class="fw-bold text-dark mb-1">6. Socket Receive Buffer</h5>
+                    <div class="small text-muted">Queued for specific destination port</div>
+                  </div>
+                  
+                  <div class="sys-boundary">Kernel Space / User Space Boundary</div>
+
+                  <!-- 7. App -->
+                  <div class="stack-layer layer-userspace" id="layer-app">
+                    <h5 class="fw-bold text-dark mb-1">7. Application</h5>
+                    <div class="small text-muted">Calls recv() / read() system call</div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="col-xl-5 mb-4">
+            <div class="card border border-light-subtle shadow-sm h-100">
+              <div class="card-header bg-white pt-3 pb-3">
+                <h5 class="mb-0 fw-semibold text-dark">Kernel Execution Log</h5>
+              </div>
+              <div class="card-body">
+                <div class="log-panel" id="log-panel">
+                  <div class="text-muted small">Click 'Receive Packet' to trace the RX path.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="kernel-rx.js"></script>
+</body>
+</html>
