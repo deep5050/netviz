@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetViz - VLAN Broadcast Domains</title>
+  <meta name="description" content="Visualizing VLAN broadcast separation and isolation.">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .network-canvas {
+      position: relative;
+      height: 450px;
+      background-color: #f8fafc;
+      border-radius: 12px;
+      border: 2px dashed #cbd5e1;
+      overflow: hidden;
+    }
+    .device {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 10;
+      transform: translate(-50%, -50%);
+    }
+    .device-icon {
+      width: 60px;
+      height: 60px;
+      background-color: white;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      border: 3px solid #64748b;
+      margin-bottom: 0.5rem;
+      position: relative;
+    }
+    .vlan-10 .device-icon { border-color: #3b82f6; } /* Blue */
+    .vlan-20 .device-icon { border-color: #f97316; } /* Orange */
+    .switch-icon {
+      width: 80px;
+      height: 60px;
+      border-color: #475569;
+      background-color: #e2e8f0;
+      font-size: 2rem;
+    }
+    /* Positioning */
+    #pc1 { top: 20%; left: 20%; }
+    #pc2 { top: 80%; left: 20%; }
+    #pc3 { top: 20%; left: 80%; }
+    #pc4 { top: 80%; left: 80%; }
+    #switch { top: 50%; left: 50%; }
+    
+    /* Lines representing cables */
+    .cable {
+      position: absolute;
+      z-index: 5;
+      background-color: #cbd5e1;
+      transform-origin: 0 50%;
+    }
+    
+    .badge-vlan {
+      position: absolute;
+      top: -10px;
+      right: -10px;
+      font-size: 0.6rem;
+      padding: 0.2rem 0.4rem;
+    }
+    
+    .packet {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      z-index: 15;
+      transform: translate(-50%, -50%);
+      transition: top 1s linear, left 1s linear, opacity 0.2s;
+      opacity: 0;
+      pointer-events: none;
+    }
+    
+    .packet.bcast-10 { background-color: rgba(59, 130, 246, 0.9); box-shadow: 0 0 10px #3b82f6; }
+    .packet.bcast-20 { background-color: rgba(249, 115, 22, 0.9); box-shadow: 0 0 10px #f97316; }
+    .packet.drop { background-color: #ef4444; box-shadow: 0 0 10px #ef4444; }
+
+    .dropped-text {
+      position: absolute;
+      color: #ef4444;
+      font-weight: bold;
+      font-size: 1.2rem;
+      z-index: 20;
+      opacity: 0;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      transition: top 1s ease-out, opacity 1s;
+    }
+    
+    .log-panel {
+      height: 450px;
+      overflow-y: auto;
+      border-left: 3px solid #dee2e6;
+      padding-left: 15px;
+    }
+  </style>
+</head>
+<body class="bg-light">
+<div class="container-fluid">
+    <div class="row">
+      <!-- Sidebar -->
+      <nav id="sidebarMenu" class="col-md-3 col-lg-2 d-md-block bg-white sidebar collapse border-end vh-100 py-3 fixed-sidebar"></nav>
+
+      <!-- Main content -->
+      <main class="col-md-9 ms-sm-auto col-lg-10 px-md-5 py-4">
+        <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+          <h1 class="h2 fw-bold text-dark">VLAN Broadcast Domains</h1>
+        </div>
+        
+        <p class="lead text-muted mb-4">Observe how a Layer 2 switch logically isolates broadcast domains and prevents direct inter-VLAN communication.</p>
+
+        <div class="row">
+          <div class="col-xl-8 mb-4">
+            <div class="card border border-light-subtle shadow-sm">
+              <div class="card-header bg-white pt-3 pb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h5 class="mb-0 fw-semibold text-dark">Switching Logic Canvas</h5>
+                <div class="btn-group">
+                  <button id="btn-bcast10" class="btn btn-sm btn-primary">Broadcast from PC1</button>
+                  <button id="btn-bcast20" class="btn btn-sm btn-warning text-white">Broadcast from PC3</button>
+                  <button id="btn-ping" class="btn btn-sm btn-danger">Ping PC3 from PC1</button>
+                  <button id="btn-random" class="btn btn-sm btn-dark">Random Traffic (50x)</button>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="network-canvas" id="canvas">
+                  <!-- Cables (Drawn via JS for accuracy) -->
+                  <div id="cables-container"></div>
+                  
+                  <!-- Switch -->
+                  <div class="device" id="switch">
+                    <div class="device-icon switch-icon">▤</div>
+                    <h6 class="fw-bold mb-0">Layer 2 Switch</h6>
+                  </div>
+                  
+                  <!-- PCs -->
+                  <div class="device vlan-10" id="pc1">
+                    <div class="device-icon">💻<span class="badge bg-primary badge-vlan">VLAN 10</span></div>
+                    <div class="small fw-semibold mt-1">PC 1</div>
+                  </div>
+                  <div class="device vlan-10" id="pc2">
+                    <div class="device-icon">💻<span class="badge bg-primary badge-vlan">VLAN 10</span></div>
+                    <div class="small fw-semibold mt-1">PC 2</div>
+                  </div>
+                  <div class="device vlan-20" id="pc3">
+                    <div class="device-icon">💻<span class="badge bg-warning text-white badge-vlan">VLAN 20</span></div>
+                    <div class="small fw-semibold mt-1">PC 3</div>
+                  </div>
+                  <div class="device vlan-20" id="pc4">
+                    <div class="device-icon">💻<span class="badge bg-warning text-white badge-vlan">VLAN 20</span></div>
+                    <div class="small fw-semibold mt-1">PC 4</div>
+                  </div>
+                  
+                  <!-- Packets will be injected here -->
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="col-xl-4 mb-4">
+            <div class="card border border-light-subtle shadow-sm h-100">
+              <div class="card-header bg-white pt-3 pb-3">
+                <h5 class="mb-0 fw-semibold text-dark">Event Log</h5>
+              </div>
+              <div class="card-body">
+                <div class="log-panel" id="log-panel">
+                  <div class="text-muted small">Select an action above to start the simulation.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../js/vlan.js"></script>
+<script src="../js/sidebar.js"></script>
+</body>
+</html>

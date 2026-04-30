@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetViz - iptables & Netfilter Chains</title>
+  <meta name="description" content="Visualizing Netfilter hooks and iptables chains.">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .network-canvas {
+      position: relative;
+      height: 550px;
+      background-color: #f8fafc;
+      border-radius: 12px;
+      border: 2px dashed #cbd5e1;
+      overflow: hidden;
+    }
+    
+    .box {
+      position: absolute;
+      padding: 10px 15px;
+      border-radius: 8px;
+      font-weight: bold;
+      text-align: center;
+      z-index: 10;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      font-size: 0.85rem;
+    }
+    
+    .chain { background: #3b82f6; color: white; border: 2px solid #2563eb; width: 130px; }
+    .routing { background: #f59e0b; color: white; border: 2px solid #d97706; border-radius: 50px; width: 140px;}
+    .process { background: #10b981; color: white; border: 2px solid #059669; width: 300px; padding: 20px; font-size: 1.1rem;}
+    .iface { background: #64748b; color: white; border: 2px solid #475569; width: 110px;}
+    
+    /* Coordinates */
+    #iface-in { top: 25%; left: 8%; }
+    #prerouting { top: 25%; left: 24%; }
+    #route1 { top: 25%; left: 42%; }
+    #forward { top: 25%; left: 62%; }
+    #postrouting { top: 25%; left: 80%; }
+    #iface-out { top: 25%; left: 94%; }
+    
+    #input { top: 55%; left: 42%; }
+    #process { top: 85%; left: 52%; width: 40%; max-width: 350px;}
+    
+    #route2 { top: 85%; left: 80%; opacity: 1; font-size: 0.75rem; width: 120px;}
+    #output { top: 55%; left: 80%; }
+    
+    /* Lines */
+    .cable {
+      position: absolute;
+      z-index: 5;
+      background-color: #cbd5e1;
+      transform-origin: 0 50%;
+      height: 4px;
+    }
+
+    .packet {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      background: #ef4444;
+      border-radius: 50%;
+      z-index: 15;
+      transform: translate(-50%, -50%);
+      transition: top 1s linear, left 1s linear, opacity 0.2s;
+      opacity: 0;
+      box-shadow: 0 0 10px #ef4444;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 0.6rem;
+      font-weight: bold;
+    }
+    
+    .log-panel {
+      height: 600px;
+      overflow-y: auto;
+      border-left: 3px solid #dee2e6;
+      padding-left: 15px;
+    }
+  </style>
+</head>
+<body class="bg-light">
+<div class="container-fluid">
+    <div class="row">
+      <!-- Sidebar will be added via python script -->
+      <nav id="sidebarMenu" class="col-md-3 col-lg-2 d-md-block bg-white sidebar collapse border-end vh-100 py-3 fixed-sidebar"></nav>
+
+      <!-- Main content -->
+      <main class="col-md-9 ms-sm-auto col-lg-10 px-md-5 py-4">
+        <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+          <h1 class="h2 fw-bold text-dark">Netfilter & iptables Chains</h1>
+        </div>
+        
+        <p class="lead text-muted mb-4">Visualize how the Linux kernel routes packets through PREROUTING, INPUT, FORWARD, OUTPUT, and POSTROUTING chains.</p>
+
+        <div class="row">
+          <div class="col-xl-8 mb-4">
+            <div class="card border border-light-subtle shadow-sm">
+              <div class="card-header bg-white pt-3 pb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h5 class="mb-0 fw-semibold text-dark">Packet Flow Canvas</h5>
+                <div class="btn-group">
+                  <button id="btn-forward" class="btn btn-sm btn-primary">Simulate Forwarded Traffic</button>
+                  <button id="btn-local-in" class="btn btn-sm btn-success">Simulate Local Inbound</button>
+                  <button id="btn-local-out" class="btn btn-sm btn-warning text-dark">Simulate Local Outbound</button>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="network-canvas" id="canvas">
+                  <div id="cables-container"></div>
+                  
+                  <!-- Nodes -->
+                  <div class="box iface" id="iface-in">eth0 (RX)</div>
+                  <div class="box chain" id="prerouting">PREROUTING</div>
+                  <div class="box routing" id="route1">Routing Decision</div>
+                  <div class="box chain" id="forward">FORWARD</div>
+                  <div class="box chain" id="postrouting">POSTROUTING</div>
+                  <div class="box iface" id="iface-out">eth1 (TX)</div>
+                  
+                  <div class="box chain" id="input">INPUT</div>
+                  <div class="box process" id="process">Local Application Process</div>
+                  
+                  <div class="box routing" id="route2">Routing Decision</div>
+                  <div class="box chain" id="output">OUTPUT</div>
+                  
+                  <div class="packet" id="packet"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="col-xl-4 mb-4">
+            <div class="card border border-light-subtle shadow-sm h-100">
+              <div class="card-header bg-white pt-3 pb-3">
+                <h5 class="mb-0 fw-semibold text-dark">Chain Execution Log</h5>
+              </div>
+              <div class="card-body">
+                <div class="log-panel" id="log-panel">
+                  <div class="text-muted small">Select an action above to start the simulation.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../js/iptables.js"></script>
+<script src="../js/sidebar.js"></script>
+</body>
+</html>

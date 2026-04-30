@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetViz - Interactive Network Visualizations</title>
+  <meta name="description"
+    content="An interactive, web-based educational suite visualizing complex networking concepts.">
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body {
+      background-color: #f8f9fa;
+    }
+
+    .main-content {
+      position: relative;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Background Decoration */
+    .bg-shape-1 {
+      position: absolute;
+      top: -100px;
+      right: -100px;
+      width: 400px;
+      height: 400px;
+      background: radial-gradient(circle, rgba(13, 110, 253, 0.1) 0%, rgba(13, 110, 253, 0) 70%);
+      z-index: -1;
+      border-radius: 50%;
+    }
+
+    .bg-shape-2 {
+      position: absolute;
+      top: 300px;
+      left: -150px;
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, rgba(25, 135, 84, 0.08) 0%, rgba(25, 135, 84, 0) 70%);
+      z-index: -1;
+      border-radius: 50%;
+    }
+
+    .hero-section {
+      padding: 80px 40px;
+      margin-top: 20px;
+      margin-bottom: 40px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.03);
+      position: relative;
+    }
+
+    .hero-title {
+      font-weight: 800;
+      font-size: 3.5rem;
+      background: linear-gradient(135deg, #212529 0%, #0d6efd 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero-text {
+      font-size: 1.15rem;
+      color: #495057;
+      line-height: 1.8;
+      max-width: 800px;
+    }
+
+    .github-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background-color: #24292e;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background-color 0.2s;
+    }
+
+    .github-link:hover {
+      background-color: #1b1f23;
+      color: white;
+    }
+
+    .module-card {
+      transition: transform 0.2s, box-shadow 0.2s;
+      height: 100%;
+      border: 1px solid #dee2e6;
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .module-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08) !important;
+      border-color: #0d6efd;
+    }
+
+    .module-icon {
+      font-size: 2.2rem;
+      margin-bottom: 15px;
+      display: inline-block;
+      padding: 15px;
+      background: #f8f9fa;
+      border-radius: 12px;
+      color: #0d6efd;
+    }
+
+    .category-header {
+      border-bottom: 2px solid #e9ecef;
+      padding-bottom: 10px;
+      margin-bottom: 25px;
+      margin-top: 50px;
+      color: #343a40;
+      font-weight: 700;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container-fluid">
+    <div class="row">
+      <!-- Dynamic Sidebar -->
+      <nav id="sidebarMenu"
+        class="col-md-3 col-lg-2 d-md-block bg-white sidebar collapse border-end vh-100 py-3 fixed-sidebar"></nav>
+
+      <!-- Main content -->
+      <main class="col-md-9 ms-sm-auto col-lg-10 px-md-5 py-4 main-content">
+
+        <div class="bg-shape-1"></div>
+        <div class="bg-shape-2"></div>
+
+        <!-- Hero Section -->
+        <div class="hero-section text-center">
+          <h1 class="hero-title">NetViz: The Network Sandbox</h1>
+
+          <div class="hero-text mb-4 mx-auto">
+            <p>
+              Welcome to <strong>NetViz</strong>, an interactive educational suite designed to peel back the layers of
+              complex networking protocols, routing mechanics, and the Linux network stack.
+            </p>
+            <p>
+              Whether you are learning about IP addressing, studying the intricacies of TCP connection states, or trying
+              to visualize how the Linux kernel processes packets, NetViz provides high-fidelity, real-time animations
+              that make these abstract concepts concrete. Select a module from the menu below or the sidebar to start
+              experimenting in a risk-free, visual sandbox.
+            </p>
+          </div>
+
+          <div class="d-flex flex-wrap gap-3 justify-content-center align-items-center mt-4">
+            <a href="#modules" class="btn btn-primary btn-lg px-4 fw-semibold shadow-sm">Explore Modules</a>
+            <a href="https://github.com/deep5050/netviz" target="_blank" class="github-link shadow-sm">
+              <svg height="24" aria-hidden="true" viewBox="0 0 16 16" version="1.1" width="24"
+                data-view-component="true" fill="currentColor">
+                <path
+                  d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.46-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z">
+                </path>
+              </svg>
+              deep5050/netviz
+            </a>
+          </div>
+        </div>
+
+        <div id="modules">
+          <!-- Category: Network Tools -->
+          <h3 class="category-header fw-bold">🛠️ Network Tools</h3>
+          <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            <div class="col">
+              <div class="card module-card shadow-sm">
+                <div class="card-body text-center p-4">
+                  <div class="module-icon">🧮</div>
+                  <h5 class="card-title fw-bold">CIDR Visualizer</h5>
+                  <p class="card-text text-muted small">A documentation-style IPv4 CIDR calculator to understand subnet
+                    masks and calculate host ranges programmatically.</p>
+                  <a href="pages/cidr.html" class="btn btn-outline-primary mt-2">Launch Module</a>
+                </div>
+              </div>
+            </div>
+            <div class="col">
+              <div class="card module-card shadow-sm">
+                <div class="card-body text-center p-4">
+                  <div class="module-icon">📦</div>
+                  <h5 class="card-title fw-bold">Protocol Headers</h5>
+                  <p class="card-text text-muted small">Deep dive into the bit-level structure of IPv4 and TCP packet
+                    headers.</p>
+                  <a href="pages/headers.html" class="btn btn-outline-primary mt-2">Launch Module</a>
+                </div>
+              </div>
+            </div>
+            <div class="col">
+              <div class="card module-card shadow-sm">
+                <div class="card-body text-center p-4">
+                  <div class="module-icon">📡</div>
+                  <h5 class="card-title fw-bold">DHCP Animation</h5>
+                  <p class="card-text text-muted small">Visualize the DORA (Discover, Offer, Request, Acknowledge)
+                    process of IP address assignment.</p>
+                  <a href="pages/dhcp.html" class="btn btn-outline-primary mt-2">Launch Module</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Category: Core Protocols -->
+          <h3 class="category-header fw-bold">🌐 Core Protocols</h3>
+          <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            <div class="col">
+              <div class="card module-card shadow-sm">
+                <div class="card-body text-center p-4">
+                  <div class="module-icon">🔍</div>
+                  <h5 class="card-title fw-bold">ARP Discovery</h5>
+                  <p class="card-text text-muted small">Watch how a node discovers MAC addresses on a local subnet via
+                    broadcast requests and unicast replies.</p>
+                  <a href="pages/arp.html" class="btn btn-outline-primary mt-2">Launch Module</a>
+                </div>
+              </div>
+            </div>
+            <div class="col">
+              <div class="card module-card shadow-sm">
+                <div class="card-body text-center p-4">
+                  <div class="module-icon">📍</div>
+                  <h5 class="card-title fw-bold">ICMP & Traceroute</h5>
+                  <p class="card-text text-muted small">Understand hop-by-hop routing by watching the Time-To-Live (TTL)
+                    field decrement and trigger Time Exceeded messages.</p>
+                  <a href="pages/icmp.html" class="btn btn-outline-primary mt-2">Launch Module</a>
+                </div>
+              </div>
+            </div>
+            <div class="col">
+              <div class="card module-card shadow-sm">
+                <div class="card-body text-center p-4">
+                  <div class="module-icon">🤝</div>
+                  <h5 class="card-title fw-bold">TCP State Machine</h5>
+                  <p class="card-text text-muted small">Interactive visualization of the 3-way handshake, data transfer
+                    windowing, and 4-way teardown.</p>
+                  <a href="pages/tcp-state.html" class="btn btn-outline-primary mt-2">Launch Module</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Category: Switching & VLANs -->
+          <h3 class="category-header fw-bold">🔀 Switching & VLANs</h3>
+          <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            <div class="col">
+              <div class="card module-card shadow-sm">
+                <div class="card-body text-center p-4">
+                  <div class="module-icon">🏢</div>
+                  <h5 class="card-title fw-bold">VLAN Domains</h5>
+                  <p class="card-text text-muted small">Understand how Virtual LANs segment broadcast domains logically
+                    on the same physical switch.</p>
+                  <a href="pages/vlan-domain.html" class="btn btn-outline-primary mt-2">Launch Module</a>
+                </div>
+              </div>
+            </div>
+            <div class="col">
+              <div class="card module-card shadow-sm">
+                <div class="card-body text-center p-4">
+                  <div class="module-icon">🔗</div>
+                  <h5 class="card-title fw-bold">Access & Trunk Links</h5>
+                  <p class="card-text text-muted small">Visualize 802.1Q tagging as frames traverse trunk links between
+                    multiple switches.</p>
+                  <a href="pages/vlan-trunk.html" class="btn btn-outline-primary mt-2">Launch Module</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Category: Linux Networking -->
+          <h3 class="category-header fw-bold">🐧 Linux Networking</h3>
+          <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-5">
+            <div class="col">
+              <div class="card module-card shadow-sm">
+                <div class="card-body text-center p-4">
+                  <div class="module-icon">⚙️</div>
+                  <h5 class="card-title fw-bold">Kernel RX Path</h5>
+                  <p class="card-text text-muted small">Trace the exact journey of a packet from physical NIC reception
+                    through DMA, IRQs, and the TCP/IP stack.</p>
+                  <a href="pages/kernel-rx.html" class="btn btn-outline-primary mt-2">Launch Module</a>
+                </div>
+              </div>
+            </div>
+            <div class="col">
+              <div class="card module-card shadow-sm">
+                <div class="card-body text-center p-4">
+                  <div class="module-icon">🛡️</div>
+                  <h5 class="card-title fw-bold">Netfilter / iptables</h5>
+                  <p class="card-text text-muted small">Visualize the flow of packets through PREROUTING, INPUT,
+                    FORWARD, OUTPUT, and POSTROUTING chains.</p>
+                  <a href="pages/iptables.html" class="btn btn-outline-primary mt-2">Launch Module</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/sidebar.js"></script>
+</body>
+
+</html>
