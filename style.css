@@ -9,11 +9,11 @@ body {
 /* Sidebar styling */
 .fixed-sidebar {
   position: fixed;
-  top: 56px; /* Below navbar */
+  top: 0;
   bottom: 0;
   left: 0;
   z-index: 100;
-  padding: 48px 0 0; 
+  padding: 20px 0 0; 
   box-shadow: inset -1px 0 0 rgba(0, 0, 0, .1);
 }
 
@@ -39,7 +39,7 @@ body {
 
 /* Main Content offset */
 main {
-  margin-top: 56px; /* Offset for navbar */
+  margin-top: 0;
 }
 
 /* Custom scrollbar for the table container */
