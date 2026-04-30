@@ -20,6 +20,8 @@ document.addEventListener("DOMContentLoaded", () => {
     { header: "Switching & VLANs" },
     { title: "VLAN Domains", url: pagesPrefix + "vlan-domain.html" },
     { title: "Access & Trunk Links", url: pagesPrefix + "vlan-trunk.html" },
+    { header: "Routing & NAT" },
+    { title: "NAT & PAT", url: pagesPrefix + "nat.html" },
     { header: "Linux Networking" },
     { title: "Kernel RX Path", url: pagesPrefix + "kernel-rx.html" },
     { title: "Netfilter / iptables", url: pagesPrefix + "iptables.html" }

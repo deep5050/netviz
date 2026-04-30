@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetViz - NAT & PAT</title>
+  <meta name="description" content="Visualizing Network Address Translation (SNAT & DNAT) and Connection Tracking.">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .network-canvas {
+      position: relative;
+      height: 400px;
+      background-color: #f8fafc;
+      border-radius: 12px;
+      border: 2px dashed #cbd5e1;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    
+    .node {
+      position: absolute;
+      width: 120px;
+      padding: 10px;
+      background-color: #fff;
+      border: 2px solid #dee2e6;
+      border-radius: 8px;
+      text-align: center;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+      z-index: 5;
+      transform: translate(-50%, -50%);
+    }
+    
+    .node-router {
+      border-color: #0d6efd;
+      border-width: 3px;
+    }
+
+    .node-title {
+      font-weight: bold;
+      margin-bottom: 5px;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 5px;
+    }
+    
+    .node-ip {
+      font-family: monospace;
+      font-size: 0.75rem;
+      color: #0d6efd;
+    }
+
+    .node-icon {
+      font-size: 2rem;
+      margin-bottom: 5px;
+    }
+
+    .link {
+      position: absolute;
+      background-color: #cbd5e1;
+      height: 3px;
+      z-index: 1;
+      transform-origin: left center;
+    }
+    
+    .link-internet {
+      background: repeating-linear-gradient(90deg, #cbd5e1, #cbd5e1 10px, transparent 10px, transparent 20px);
+    }
+
+    .packet {
+      position: absolute;
+      background-color: #fff;
+      border: 2px solid #0dcaf0;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-family: monospace;
+      font-size: 0.75rem;
+      font-weight: bold;
+      color: #333;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+      z-index: 10;
+      transform: translate(-50%, -50%);
+      white-space: nowrap;
+    }
+    
+    .packet-header {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .conntrack-table th, .conntrack-table td {
+      font-family: monospace;
+      font-size: 0.85rem;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    .highlight-row {
+      animation: pulseRow 1.5s ease;
+      background-color: #fff3cd !important;
+    }
+
+    @keyframes pulseRow {
+      0% { background-color: #fff; }
+      50% { background-color: #ffecb5; }
+      100% { background-color: #fff; }
+    }
+  </style>
+</head>
+<body>
+  
+  <div class="container-fluid">
+    <div class="row">
+      <nav id="sidebarMenu" class="col-md-3 col-lg-2 d-md-block bg-white sidebar collapse border-end vh-100 py-3 fixed-sidebar"></nav>
+
+      <main class="col-md-9 ms-sm-auto col-lg-10 px-md-5 py-4 main-content">
+        <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+          <h1 class="h2 fw-bold text-dark">NAT / PAT (Network Address Translation)</h1>
+          <div class="btn-group">
+            <button id="btn-snat1" class="btn btn-outline-primary fw-semibold">SNAT: PC1 &rarr; Web</button>
+            <button id="btn-snat2" class="btn btn-outline-primary fw-semibold">SNAT: PC2 &rarr; Web</button>
+            <button id="btn-dnat" class="btn btn-outline-success fw-semibold">DNAT: Web &rarr; Router:80 (Port Fwd)</button>
+          </div>
+        </div>
+
+        <p class="lead text-muted mb-4">Visualize Connection Tracking (conntrack) and how a NAT Router dynamically rewrites IP addresses and Ports for both outbound (SNAT) and inbound (DNAT) traffic.</p>
+
+        <div class="row">
+          <div class="col-lg-8">
+            <div class="network-canvas" id="network-canvas">
+              <!-- Links -->
+              <div id="link-pc1" class="link"></div>
+              <div id="link-pc2" class="link"></div>
+              <div id="link-server" class="link link-internet"></div>
+
+              <!-- Nodes -->
+              <div class="node" id="node-pc1" style="left: 15%; top: 30%;">
+                <div class="node-icon">💻</div>
+                <div class="node-title">PC 1 (LAN)</div>
+                <div class="node-ip">192.168.1.10</div>
+              </div>
+
+              <div class="node" id="node-pc2" style="left: 15%; top: 70%;">
+                <div class="node-icon">💻</div>
+                <div class="node-title">PC 2 (LAN)</div>
+                <div class="node-ip">192.168.1.20</div>
+              </div>
+
+              <div class="node node-router" id="node-router" style="left: 50%; top: 50%;">
+                <div class="node-icon">🔄</div>
+                <div class="node-title">NAT Router</div>
+                <div class="node-ip" style="color: #6c757d;">LAN: 192.168.1.1</div>
+                <div class="node-ip" style="color: #dc3545;">WAN: 203.0.113.1</div>
+              </div>
+
+              <div class="node" id="node-server" style="left: 85%; top: 50%;">
+                <div class="node-icon">🌍</div>
+                <div class="node-title">Web Server</div>
+                <div class="node-ip">8.8.8.8</div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="col-lg-4">
+            <div class="card shadow-sm h-100">
+              <div class="card-header bg-dark text-white fw-semibold">
+                Router Conntrack Table
+              </div>
+              <div class="card-body p-0" style="overflow-y: auto;">
+                <table class="table table-striped table-hover mb-0 conntrack-table" id="conntrack-table">
+                  <thead>
+                    <tr>
+                      <th class="text-start">State</th>
+                      <th>Original (Pre-NAT)</th>
+                      <th>Reply (Expected)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="conntrack-body">
+                    <tr><td colspan="3" class="text-muted py-4">No active connections</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Event Log -->
+        <div class="row mt-4">
+          <div class="col-12">
+            <div class="card shadow-sm">
+              <div class="card-header bg-white fw-bold">Network Event Log</div>
+              <div class="card-body p-0">
+                <div id="event-log" class="font-monospace p-3 bg-dark text-light" style="height: 200px; overflow-y: auto; font-size: 0.9rem;">
+                  <div class="text-muted">System Ready. Waiting for traffic...</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../js/sidebar.js"></script>
+  <script src="../js/nat.js"></script>
+</body>
+</html>
