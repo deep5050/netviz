@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetViz - ARP Discovery</title>
+  <meta name="description" content="Interactive visualization of the Address Resolution Protocol (ARP).">
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .network-canvas {
+      position: relative;
+      height: 450px;
+      background-color: #f8f9fa;
+      border: 1px dashed #adb5bd;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .node {
+      position: absolute;
+      width: 140px;
+      padding: 10px;
+      background-color: #fff;
+      border: 2px solid #dee2e6;
+      border-radius: 8px;
+      text-align: center;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+      z-index: 5;
+    }
+    .node.active {
+      border-color: #0d6efd;
+      box-shadow: 0 0 10px rgba(13,110,253,0.3);
+    }
+    .node-title {
+      font-weight: bold;
+      margin-bottom: 5px;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 5px;
+    }
+    .node-info {
+      font-family: monospace;
+      font-size: 0.8rem;
+      text-align: left;
+    }
+    /* Switch */
+    #switch {
+      width: 80px;
+      height: 80px;
+      background-color: #343a40;
+      color: #fff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 5;
+    }
+    
+    /* Layout coordinates */
+    #pc1 { top: 20px; left: 20px; }
+    #pc2 { top: 20px; right: 20px; }
+    #pc3 { bottom: 20px; left: 20px; }
+    #pc4 { bottom: 20px; right: 20px; }
+
+    /* Links */
+    .link {
+      position: absolute;
+      background-color: #ced4da;
+      z-index: 1;
+      transform-origin: 0 0;
+    }
+
+    /* Packet */
+    .packet {
+      position: absolute;
+      padding: 4px 10px;
+      border-radius: 12px;
+      color: white;
+      font-weight: bold;
+      font-size: 0.75rem;
+      white-space: nowrap;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+      z-index: 10;
+      transform: translate(-50%, -50%);
+      transition: top 1.5s linear, left 1.5s linear, opacity 0.5s ease;
+    }
+    .packet.arp-req { background-color: #fd7e14; } /* Orange for broadcast */
+    .packet.arp-rep { background-color: #198754; } /* Green for unicast reply */
+    .packet.icmp { background-color: #0dcaf0; color: #000; } /* Info for ping */
+
+    /* Tables */
+    .table-container {
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .arp-table th, .arp-table td {
+      font-family: monospace;
+      font-size: 0.85rem;
+      padding: 4px 8px;
+    }
+
+    .timeline-log {
+      max-height: 200px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 0.9rem;
+      background: #212529;
+      color: #00ff00;
+      padding: 15px;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body class="bg-light">
+  
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand fw-bold" href="#">NetViz Docs</a>
+    </div>
+  </nav>
+
+  <div class="container-fluid">
+    <div class="row">
+      <!-- Sidebar -->
+      <nav id="sidebarMenu" class="col-md-3 col-lg-2 d-md-block bg-white sidebar collapse border-end vh-100 py-3 fixed-sidebar">
+        <div class="position-sticky">
+          <ul class="nav flex-column px-2">
+            <li class="nav-item">
+              <span class="nav-link text-muted small fw-bold text-uppercase pb-2">Network Tools</span>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="index.html">
+                CIDR Visualizer
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="headers.html">
+                Protocol Headers
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="dhcp.html">
+                DHCP Animation
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="vlan-domain.html">
+                VLAN Domains
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="vlan-trunk.html">
+                Access & Trunk Links
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="kernel-rx.html">
+                Kernel RX Path
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="iptables.html">
+                Netfilter / iptables
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="tcp-state.html">
+                TCP State Machine
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link active" aria-current="page" href="arp.html">
+                ARP Discovery
+              </a>
+            </li>
+            <li class="nav-item mt-3">
+              <span class="nav-link text-muted small fw-bold text-uppercase pb-2">Future Modules</span>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link text-muted" href="#" style="pointer-events: none;">
+                Subnet Calculator
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link text-muted" href="#" style="pointer-events: none;">
+                IPv6 Tools
+              </a>
+            </li>
+          </ul>
+        </div>
+      </nav>
+
+      <!-- Main content -->
+      <main class="col-md-9 ms-sm-auto col-lg-10 px-md-5 py-4">
+        <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+          <h1 class="h2 fw-bold text-dark">ARP Discovery</h1>
+          <div class="d-flex align-items-center gap-3">
+            <div class="btn-group">
+              <button id="btn-ping" class="btn btn-primary fw-semibold">Send Ping (ICMP)</button>
+              <button id="btn-clear" class="btn btn-secondary fw-semibold">Clear ARP Caches</button>
+            </div>
+          </div>
+        </div>
+        
+        <p class="lead text-muted mb-4">Visualize how a device maps an IP address to a MAC address on a local subnet using the Address Resolution Protocol (ARP).</p>
+
+        <div class="row mb-4">
+          <!-- Controls & Config -->
+          <div class="col-md-3">
+            <div class="card shadow-sm border-light-subtle h-100">
+              <div class="card-header bg-white pt-3 pb-2">
+                <h5 class="mb-0 fw-semibold text-dark">Action Control</h5>
+              </div>
+              <div class="card-body">
+                <div class="mb-3">
+                  <label class="form-label text-muted small fw-bold text-uppercase">Source Node</label>
+                  <select id="src-node" class="form-select">
+                    <option value="pc1" selected>PC1 (10.0.0.1)</option>
+                    <option value="pc2">PC2 (10.0.0.2)</option>
+                    <option value="pc3">PC3 (10.0.0.3)</option>
+                    <option value="pc4">PC4 (10.0.0.4)</option>
+                  </select>
+                </div>
+                <div class="mb-4">
+                  <label class="form-label text-muted small fw-bold text-uppercase">Target Node</label>
+                  <select id="dst-node" class="form-select">
+                    <option value="pc1">PC1 (10.0.0.1)</option>
+                    <option value="pc2" selected>PC2 (10.0.0.2)</option>
+                    <option value="pc3">PC3 (10.0.0.3)</option>
+                    <option value="pc4">PC4 (10.0.0.4)</option>
+                  </select>
+                </div>
+                
+                <hr>
+                
+                <h6 class="fw-semibold mb-3">View ARP Cache For:</h6>
+                <ul class="nav nav-pills nav-fill gap-1 p-1 small bg-light border rounded-5" id="pillNav2" role="tablist">
+                  <li class="nav-item" role="presentation">
+                    <button class="nav-link active rounded-5" id="tab-pc1" data-bs-toggle="tab" data-bs-target="#cache-pc1" type="button" role="tab" aria-selected="true">PC1</button>
+                  </li>
+                  <li class="nav-item" role="presentation">
+                    <button class="nav-link rounded-5" id="tab-pc2" data-bs-toggle="tab" data-bs-target="#cache-pc2" type="button" role="tab" aria-selected="false">PC2</button>
+                  </li>
+                  <li class="nav-item" role="presentation">
+                    <button class="nav-link rounded-5" id="tab-pc3" data-bs-toggle="tab" data-bs-target="#cache-pc3" type="button" role="tab" aria-selected="false">PC3</button>
+                  </li>
+                  <li class="nav-item" role="presentation">
+                    <button class="nav-link rounded-5" id="tab-pc4" data-bs-toggle="tab" data-bs-target="#cache-pc4" type="button" role="tab" aria-selected="false">PC4</button>
+                  </li>
+                </ul>
+
+                <div class="tab-content mt-3" id="arp-caches">
+                  <div class="tab-pane fade show active" id="cache-pc1" role="tabpanel" tabindex="0">
+                    <table class="table table-sm table-bordered arp-table">
+                      <thead class="table-light"><tr><th>IP Address</th><th>MAC Address</th></tr></thead>
+                      <tbody id="tbody-pc1"><tr><td colspan="2" class="text-center text-muted">Cache is empty</td></tr></tbody>
+                    </table>
+                  </div>
+                  <div class="tab-pane fade" id="cache-pc2" role="tabpanel" tabindex="0">
+                    <table class="table table-sm table-bordered arp-table">
+                      <thead class="table-light"><tr><th>IP Address</th><th>MAC Address</th></tr></thead>
+                      <tbody id="tbody-pc2"><tr><td colspan="2" class="text-center text-muted">Cache is empty</td></tr></tbody>
+                    </table>
+                  </div>
+                  <div class="tab-pane fade" id="cache-pc3" role="tabpanel" tabindex="0">
+                    <table class="table table-sm table-bordered arp-table">
+                      <thead class="table-light"><tr><th>IP Address</th><th>MAC Address</th></tr></thead>
+                      <tbody id="tbody-pc3"><tr><td colspan="2" class="text-center text-muted">Cache is empty</td></tr></tbody>
+                    </table>
+                  </div>
+                  <div class="tab-pane fade" id="cache-pc4" role="tabpanel" tabindex="0">
+                    <table class="table table-sm table-bordered arp-table">
+                      <thead class="table-light"><tr><th>IP Address</th><th>MAC Address</th></tr></thead>
+                      <tbody id="tbody-pc4"><tr><td colspan="2" class="text-center text-muted">Cache is empty</td></tr></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Network Diagram -->
+          <div class="col-md-9">
+            <div class="network-canvas" id="network-canvas">
+              <div id="switch">SWITCH</div>
+              
+              <div class="node" id="pc1">
+                <div class="node-title">PC1</div>
+                <div class="node-info">
+                  IP: <span class="text-primary">10.0.0.1</span><br>
+                  MAC: AA:AA:AA:AA:AA:AA
+                </div>
+              </div>
+              
+              <div class="node" id="pc2">
+                <div class="node-title">PC2</div>
+                <div class="node-info">
+                  IP: <span class="text-primary">10.0.0.2</span><br>
+                  MAC: BB:BB:BB:BB:BB:BB
+                </div>
+              </div>
+
+              <div class="node" id="pc3">
+                <div class="node-title">PC3</div>
+                <div class="node-info">
+                  IP: <span class="text-primary">10.0.0.3</span><br>
+                  MAC: CC:CC:CC:CC:CC:CC
+                </div>
+              </div>
+
+              <div class="node" id="pc4">
+                <div class="node-title">PC4</div>
+                <div class="node-info">
+                  IP: <span class="text-primary">10.0.0.4</span><br>
+                  MAC: DD:DD:DD:DD:DD:DD
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-12">
+            <div class="card shadow-sm border-light-subtle">
+              <div class="card-header bg-white pt-3 pb-2">
+                <h5 class="mb-0 fw-semibold text-dark">Event Log</h5>
+              </div>
+              <div class="card-body p-0">
+                <div id="event-log" class="timeline-log m-0 border-0 rounded-bottom">
+                  <div>> Network initialized. ARP caches are empty.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="arp.js"></script>
+</body>
+</html>
