@@ -84,7 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- Animation Core ---
 
-  function animatePacket(type, label, startEl, endEl, duration = 1500) {
+  function animatePacket(type, label, startEl, endEl, duration = 3000) {
     return new Promise((resolve) => {
       const start = getCenterCoords(startEl);
       const end = getCenterCoords(endEl);
@@ -195,17 +195,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 2. Perform ICMP Ping
     logEvent(`[${srcId.toUpperCase()}] Sending ICMP Echo Request to ${targetMac}`);
-    let pIcmp = await animatePacket('icmp', 'ICMP Echo Req', document.getElementById(srcId), switchEl, 1200);
+    let pIcmp = await animatePacket('icmp', 'ICMP Echo Req', document.getElementById(srcId), switchEl, 2500);
     pIcmp.remove();
 
-    pIcmp = await animatePacket('icmp', 'ICMP Echo Req', switchEl, document.getElementById(dstId), 1200);
+    pIcmp = await animatePacket('icmp', 'ICMP Echo Req', switchEl, document.getElementById(dstId), 2500);
     pIcmp.remove();
 
     logEvent(`[${dstId.toUpperCase()}] Received Echo Request. Sending Echo Reply.`);
-    let pIcmpRep = await animatePacket('icmp', 'ICMP Echo Rep', document.getElementById(dstId), switchEl, 1200);
+    let pIcmpRep = await animatePacket('icmp', 'ICMP Echo Rep', document.getElementById(dstId), switchEl, 2500);
     pIcmpRep.remove();
 
-    pIcmpRep = await animatePacket('icmp', 'ICMP Echo Rep', switchEl, document.getElementById(srcId), 1200);
+    pIcmpRep = await animatePacket('icmp', 'ICMP Echo Rep', switchEl, document.getElementById(srcId), 2500);
     pIcmpRep.remove();
 
     logEvent(`[${srcId.toUpperCase()}] Received ICMP Echo Reply! Ping Successful.`, '#0dcaf0');

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetViz - ICMP & Traceroute</title>
+  <meta name="description" content="Interactive visualization of ICMP Traceroute and Time-To-Live (TTL) mechanics.">
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .network-canvas {
+      position: relative;
+      height: 350px;
+      background-color: #f8f9fa;
+      border: 1px dashed #adb5bd;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+    }
+    
+    .node {
+      width: 100px;
+      padding: 10px;
+      background-color: #fff;
+      border: 2px solid #dee2e6;
+      border-radius: 8px;
+      text-align: center;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+      z-index: 5;
+      position: relative;
+    }
+    
+    .node-title {
+      font-weight: bold;
+      margin-bottom: 5px;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 5px;
+    }
+    
+    .node-ip {
+      font-family: monospace;
+      font-size: 0.75rem;
+      color: #0d6efd;
+    }
+
+    .node-icon {
+      font-size: 1.5rem;
+      margin-bottom: 5px;
+    }
+
+    .link {
+      position: absolute;
+      background-color: #ced4da;
+      height: 3px;
+      z-index: 1;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .packet {
+      position: absolute;
+      padding: 5px 12px;
+      border-radius: 12px;
+      color: white;
+      font-weight: bold;
+      font-size: 0.8rem;
+      white-space: nowrap;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+      z-index: 10;
+      transform: translate(-50%, -50%);
+      transition: left 1s linear, top 1s linear;
+    }
+    
+    .packet.echo-req { background-color: #0dcaf0; color: #000; }
+    .packet.echo-rep { background-color: #198754; }
+    .packet.time-exc { background-color: #dc3545; }
+
+    .ttl-badge {
+      display: inline-block;
+      background: #ffc107;
+      color: #000;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      line-height: 24px;
+      text-align: center;
+      font-size: 0.7rem;
+      margin-left: 5px;
+    }
+
+    .terminal {
+      background-color: #1e1e1e;
+      color: #d4d4d4;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 0.9rem;
+      padding: 15px;
+      border-radius: 8px;
+      height: 250px;
+      overflow-y: auto;
+    }
+    
+    .terminal-green { color: #4af626; }
+    .terminal-blue { color: #569cd6; }
+    .terminal-red { color: #f44747; }
+  </style>
+</head>
+<body class="bg-light">
+  
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand fw-bold" href="#">NetViz Docs</a>
+    </div>
+  </nav>
+
+  <div class="container-fluid">
+    <div class="row">
+      <!-- Sidebar -->
+      <nav id="sidebarMenu" class="col-md-3 col-lg-2 d-md-block bg-white sidebar collapse border-end vh-100 py-3 fixed-sidebar">
+        <div class="position-sticky">
+          <ul class="nav flex-column px-2">
+            <li class="nav-item">
+              <span class="nav-link text-muted small fw-bold text-uppercase pb-2">Network Tools</span>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="index.html">
+                CIDR Visualizer
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="headers.html">
+                Protocol Headers
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="dhcp.html">
+                DHCP Animation
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="vlan-domain.html">
+                VLAN Domains
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="vlan-trunk.html">
+                Access & Trunk Links
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="kernel-rx.html">
+                Kernel RX Path
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="iptables.html">
+                Netfilter / iptables
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="tcp-state.html">
+                TCP State Machine
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="arp.html">
+                ARP Discovery
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link active" aria-current="page" href="icmp.html">
+                ICMP & Traceroute
+              </a>
+            </li>
+            <li class="nav-item mt-3">
+              <span class="nav-link text-muted small fw-bold text-uppercase pb-2">Future Modules</span>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link text-muted" href="#" style="pointer-events: none;">
+                Subnet Calculator
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link text-muted" href="#" style="pointer-events: none;">
+                IPv6 Tools
+              </a>
+            </li>
+          </ul>
+        </div>
+      </nav>
+
+      <!-- Main content -->
+      <main class="col-md-9 ms-sm-auto col-lg-10 px-md-5 py-4">
+        <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+          <h1 class="h2 fw-bold text-dark">ICMP & Traceroute</h1>
+          <div class="btn-group">
+            <button id="btn-ping" class="btn btn-outline-primary fw-semibold">Ping</button>
+            <button id="btn-trace" class="btn btn-primary fw-semibold">Run Traceroute</button>
+            <button id="btn-clear" class="btn btn-secondary fw-semibold">Clear Console</button>
+          </div>
+        </div>
+        
+        <p class="lead text-muted mb-4">Visualize how Traceroute leverages the IP Time-To-Live (TTL) field and ICMP "Time Exceeded" messages to map network paths hop-by-hop.</p>
+
+        <div class="row mb-4">
+          <div class="col-12">
+            <div class="network-canvas" id="network-canvas">
+              <div class="link" style="left: 10%; width: 20%;"></div>
+              <div class="link" style="left: 30%; width: 20%;"></div>
+              <div class="link" style="left: 50%; width: 20%;"></div>
+              <div class="link" style="left: 70%; width: 20%;"></div>
+
+              <div class="node" id="node-pc" style="left: 10%; transform: translateX(-50%); position: absolute;">
+                <div class="node-icon">💻</div>
+                <div class="node-title">PC</div>
+                <div class="node-ip">192.168.1.10</div>
+              </div>
+              
+              <div class="node" id="node-r1" style="left: 30%; transform: translateX(-50%); position: absolute;">
+                <div class="node-icon">🔄</div>
+                <div class="node-title">Router 1</div>
+                <div class="node-ip">10.0.0.1</div>
+              </div>
+
+              <div class="node" id="node-r2" style="left: 50%; transform: translateX(-50%); position: absolute;">
+                <div class="node-icon">🔄</div>
+                <div class="node-title">Router 2</div>
+                <div class="node-ip">172.16.0.1</div>
+              </div>
+
+              <div class="node" id="node-r3" style="left: 70%; transform: translateX(-50%); position: absolute;">
+                <div class="node-icon">🔄</div>
+                <div class="node-title">Router 3</div>
+                <div class="node-ip">203.0.113.1</div>
+              </div>
+
+              <div class="node" id="node-srv" style="left: 90%; transform: translateX(-50%); position: absolute;">
+                <div class="node-icon">🌍</div>
+                <div class="node-title">Server</div>
+                <div class="node-ip">8.8.8.8</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <!-- Terminal Output -->
+          <div class="col-md-6">
+            <div class="card shadow-sm border-light-subtle h-100">
+              <div class="card-header bg-white pt-3 pb-2">
+                <h5 class="mb-0 fw-semibold text-dark">Client Terminal</h5>
+              </div>
+              <div class="card-body p-0">
+                <div id="term-out" class="terminal border-0 rounded-bottom">
+                  <div>user@pc:~$ </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Network Event Log -->
+          <div class="col-md-6">
+            <div class="card shadow-sm border-light-subtle h-100">
+              <div class="card-header bg-white pt-3 pb-2">
+                <h5 class="mb-0 fw-semibold text-dark">Network Event Log</h5>
+              </div>
+              <div class="card-body p-0">
+                <div id="event-log" class="terminal border-0 rounded-bottom" style="background-color: #2b2b2b;">
+                  <div>[System] Network ready.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="icmp.js"></script>
+</body>
+</html>
