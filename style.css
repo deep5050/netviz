@@ -73,3 +73,60 @@ main {
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
+
+/* IPv4 Header Grid */
+.ip-header-grid {
+  display: flex;
+  flex-direction: column;
+  border: 2px solid #0d6efd;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.ip-header-row {
+  display: flex;
+  width: 100%;
+  border-bottom: 1px solid #dee2e6;
+}
+
+.ip-header-row:last-child {
+  border-bottom: none;
+}
+
+.ip-field {
+  padding: 0.75rem 0.5rem;
+  text-align: center;
+  border-right: 1px solid #dee2e6;
+  background-color: #ffffff;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-weight: 500;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.ip-field:last-child {
+  border-right: none;
+}
+
+.ip-field:hover {
+  background-color: #e6f2ff;
+}
+
+.ip-field.active {
+  background-color: #cfe2ff;
+  box-shadow: inset 0 0 0 2px #0d6efd;
+  z-index: 1;
+}
+
+.ip-field small {
+  color: #6c757d;
+  font-weight: 400;
+  font-size: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.ip-field.active small {
+  color: #052c65;
+}
