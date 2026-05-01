@@ -13,6 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
     { title: "CIDR Visualizer", url: pagesPrefix + "cidr.html" },
     { title: "Protocol Headers", url: pagesPrefix + "headers.html" },
     { title: "DHCP Animation", url: pagesPrefix + "dhcp.html" },
+    { title: "Connection Challenge", url: pagesPrefix + "pc-setup.html" },
     { header: "Core Protocols" },
     { title: "ARP Discovery", url: pagesPrefix + "arp.html" },
     { title: "ICMP & Traceroute", url: pagesPrefix + "icmp.html" },
