@@ -17,6 +17,7 @@ document.addEventListener("DOMContentLoaded", () => {
     { header: "Core Protocols" },
     { title: "ARP Discovery", url: pagesPrefix + "arp.html" },
     { title: "ICMP & Traceroute", url: pagesPrefix + "icmp.html" },
+    { title: "IP Fragmentation", url: pagesPrefix + "fragmentation.html" },
     { title: "TCP State Machine", url: pagesPrefix + "tcp-state.html" },
     { header: "Switching & VLANs" },
     { title: "VLAN Domains", url: pagesPrefix + "vlan-domain.html" },
