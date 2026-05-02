@@ -82,38 +82,26 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('res-first-host').textContent = usableHosts > 0 ? long2ip(firstHostLong) : 'N/A';
         document.getElementById('res-last-host').textContent = usableHosts > 0 ? long2ip(lastHostLong) : 'N/A';
 
-        // Populate Hosts table (limit to 1000)
-        const hostListTable = document.getElementById('host-list-table');
-        hostListTable.innerHTML = '';
-
-        if (usableHosts > 0) {
-            const limit = Math.min(usableHosts, 1000);
-            const fragment = document.createDocumentFragment();
-            for (let i = 0; i < limit; i++) {
-                const tr = document.createElement('tr');
-                
-                const tdIndex = document.createElement('td');
-                tdIndex.className = 'ps-4 text-muted small';
-                tdIndex.textContent = i + 1;
-                
-                const tdIp = document.createElement('td');
-                tdIp.className = 'font-monospace';
-                tdIp.textContent = long2ip(firstHostLong + i);
-                
-                tr.appendChild(tdIndex);
-                tr.appendChild(tdIp);
-                fragment.appendChild(tr);
+        // Binary Visualizer
+        const binaryStr = (ipLong >>> 0).toString(2).padStart(32, '0');
+        let html = '';
+        
+        for (let i = 0; i < 32; i++) {
+            if (i > 0 && i % 8 === 0) {
+                html += '<span class="text-muted mx-2">.</span>';
             }
-            hostListTable.appendChild(fragment);
-        } else {
-            const tr = document.createElement('tr');
-            const td = document.createElement('td');
-            td.colSpan = 2;
-            td.className = 'text-center text-muted py-4';
-            td.textContent = 'No usable hosts available in this subnet range.';
-            tr.appendChild(td);
-            hostListTable.appendChild(tr);
+            if (i < prefixLen) {
+                html += `<span class="text-primary fw-bold">${binaryStr[i]}</span>`;
+            } else {
+                html += `<span class="text-danger fw-bold">${binaryStr[i]}</span>`;
+            }
         }
+        
+        document.getElementById('binary-visualizer').innerHTML = html;
+        document.getElementById('visual-prefix').textContent = prefixLen;
+        document.getElementById('visual-host-bits').textContent = (32 - prefixLen);
+        document.getElementById('visual-host-bits-calc').textContent = (32 - prefixLen);
+        document.getElementById('visual-total-calc').textContent = totalHosts.toLocaleString();
     }
 
     calculateBtn.addEventListener('click', calculateCIDR);
