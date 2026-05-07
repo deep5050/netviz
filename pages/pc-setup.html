@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetViz - Connection Challenge</title>
+  <meta name="description" content="A challenge to fill necessary information to establish a connection between PCs.">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .network-canvas {
+      position: relative;
+      height: 400px;
+      background-color: #f8f9fa;
+      border: 1px dashed #adb5bd;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .node {
+      position: absolute;
+      width: 170px;
+      padding: 10px;
+      background-color: #fff;
+      border: 2px solid #dee2e6;
+      border-radius: 8px;
+      text-align: center;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+      z-index: 5;
+    }
+
+    .node.active {
+      border-color: #0d6efd;
+      box-shadow: 0 0 10px rgba(13, 110, 253, 0.3);
+    }
+
+    .node-title {
+      font-weight: bold;
+      margin-bottom: 5px;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 5px;
+    }
+
+    .node-info {
+      font-family: monospace;
+      font-size: 0.8rem;
+      text-align: left;
+    }
+
+    #pc1 {
+      top: 50%;
+      left: 30px;
+      transform: translateY(-50%);
+    }
+
+    #pc2 {
+      top: 50%;
+      right: 30px;
+      transform: translateY(-50%);
+    }
+
+    .router-node {
+      width: 80px;
+      height: 80px;
+      background-color: #0dcaf0;
+      color: #000;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      position: absolute;
+      z-index: 5;
+      text-align: center;
+      border: 3px solid #087990;
+      font-size: 0.8rem;
+    }
+
+    .link {
+      position: absolute;
+      background-color: #ced4da;
+      z-index: 1;
+      height: 4px;
+      transform-origin: 0 50%;
+    }
+
+    .packet {
+      position: absolute;
+      padding: 6px 12px;
+      border-radius: 12px;
+      color: white;
+      font-weight: bold;
+      font-size: 0.75rem;
+      white-space: nowrap;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      z-index: 10;
+      transform: translate(-50%, -50%);
+      transition: top 1.5s linear, left 1.5s linear, opacity 0.5s ease;
+      background-color: #0d6efd;
+    }
+
+    .timeline-log {
+      max-height: 150px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 0.9rem;
+      background: #212529;
+      color: #00ff00;
+      padding: 15px;
+      border-radius: 8px;
+    }
+
+    /* Grid Styles */
+    .ip-header-grid {
+      display: flex;
+      flex-direction: column;
+      border: 2px solid #343a40;
+      border-radius: 4px;
+      margin-bottom: 20px;
+      background: #fff;
+    }
+
+    .ip-header-row {
+      display: flex;
+      border-bottom: 1px solid #dee2e6;
+    }
+
+    .ip-header-row:last-child {
+      border-bottom: none;
+    }
+
+    .ip-field {
+      padding: 8px;
+      border-right: 1px solid #dee2e6;
+      text-align: center;
+      font-size: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .ip-field:last-child {
+      border-right: none;
+    }
+
+    .ip-field small {
+      color: #6c757d;
+      font-size: 0.7rem;
+    }
+
+    .fillable {
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    .fillable:hover {
+      background-color: #cfe2ff;
+    }
+
+    .fillable.active {
+      background-color: #e9ecef;
+      border-bottom: 2px solid #0d6efd;
+    }
+
+    .value {
+      font-weight: bold;
+      margin-top: 4px;
+      word-break: break-all;
+      color: #0d6efd;
+    }
+  </style>
+</head>
+
+<body class="bg-light">
+  <div class="container-fluid">
+    <div class="row">
+      <nav id="sidebarMenu"
+        class="col-md-3 col-lg-2 d-md-block bg-white sidebar collapse border-end vh-100 py-3 fixed-sidebar"></nav>
+
+      <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+        <div
+          class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+          <div>
+            <h1 class="h2 fw-bold text-dark mb-1">Connection Challenge</h1>
+            <p class="text-muted mb-0 small">Construct the correct network headers to establish a successful connection.</p>
+          </div>
+          <div class="d-flex align-items-center gap-3">
+            <div class="form-check form-switch mt-1">
+              <input class="form-check-input" type="checkbox" role="switch" id="hint-toggle">
+              <label class="form-check-label text-secondary small fw-bold" for="hint-toggle">Enable Hints</label>
+            </div>
+            <button id="btn-send" class="btn btn-success fw-semibold">Send Packet</button>
+            <button id="btn-reset" class="btn btn-secondary fw-semibold">Reset Challenge</button>
+            <button id="btn-new" class="btn btn-primary fw-semibold">New Challenge</button>
+          </div>
+        </div>
+
+        <div class="row mb-4">
+          <!-- Visual Headers -->
+          <div class="col-xl-7">
+            <div class="card shadow-sm border-light-subtle h-100">
+              <div class="card-header bg-white pt-3 pb-2 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-semibold text-dark">Protocol Headers</h5>
+                <span class="small text-muted">Click and fill whatever you think is bare minimum to establish the
+                  connection</span>
+              </div>
+              <div class="card-body" style="max-height: 800px; overflow-y: auto;">
+
+                <!-- Ethernet -->
+                <h6 class="fw-bold">Ethernet II Frame</h6>
+                <div class="ip-header-grid user-select-none">
+                  <div class="ip-header-row">
+                    <div class="ip-field fillable" data-field="dstMac" style="width: 50%;">
+                      <span class="field-label">Destination MAC</span><br>
+                      <span class="value" id="val-dstMac"></span>
+                    </div>
+                    <div class="ip-field fillable" data-field="srcMac" style="width: 50%;">
+                      <span class="field-label">Source MAC</span><br>
+                      <span class="value" id="val-srcMac"></span>
+                    </div>
+                  </div>
+                  <div class="ip-header-row">
+                    <div class="ip-field fillable" data-field="ethType" style="width: 50%;">
+                      <span class="field-label">EtherType</span><br>
+                      <span class="value" id="val-ethType"></span>
+                    </div>
+                    <div class="ip-field text-muted bg-light" style="width: 50%;">Payload...</div>
+                  </div>
+                </div>
+
+                <!-- IPv4 -->
+                <h6 class="fw-bold mt-4">IPv4 Header</h6>
+                <div class="ip-header-grid user-select-none">
+                  <div class="ip-header-row">
+                    <div class="ip-field fillable" data-field="ipv4-version" style="width: 25%;"><span
+                        class="field-label">Version</span><br><small>4 bits</small><span class="value"
+                        id="val-ipv4-version"></span></div>
+                    <div class="ip-field fillable" data-field="ipv4-ihl" style="width: 25%;"><span
+                        class="field-label">IHL</span><br><small>4 bits</small><span class="value"
+                        id="val-ipv4-ihl"></span></div>
+                    <div class="ip-field fillable" data-field="ipv4-tos" style="width: 25%;"><span
+                        class="field-label">TOS</span><br><small>8 bits</small><span class="value"
+                        id="val-ipv4-tos"></span></div>
+                    <div class="ip-field fillable" data-field="ipv4-length" style="width: 25%;"><span
+                        class="field-label">Total Length</span><br><small>16 bits</small><span class="value"
+                        id="val-ipv4-length"></span></div>
+                  </div>
+                  <div class="ip-header-row">
+                    <div class="ip-field fillable" data-field="ipv4-id" style="width: 50%;"><span
+                        class="field-label">Identification</span><br><small>16 bits</small><span class="value"
+                        id="val-ipv4-id"></span></div>
+                    <div class="ip-field fillable" data-field="ipv4-flags" style="width: 15%;"><span
+                        class="field-label">Flags</span><br><small>3 bits</small><span class="value"
+                        id="val-ipv4-flags"></span></div>
+                    <div class="ip-field fillable" data-field="ipv4-offset" style="width: 35%;"><span
+                        class="field-label">Fragment Offset</span><br><small>13 bits</small><span class="value"
+                        id="val-ipv4-offset"></span></div>
+                  </div>
+                  <div class="ip-header-row">
+                    <div class="ip-field fillable" data-field="ipv4-ttl" style="width: 25%;"><span
+                        class="field-label">TTL</span><br><small>8 bits</small><span class="value"
+                        id="val-ipv4-ttl"></span></div>
+                    <div class="ip-field fillable" data-field="netProto" style="width: 25%;">
+                      <span class="field-label">Protocol</span><br><small>8 bits</small>
+                      <span class="value" id="val-netProto"></span>
+                    </div>
+                    <div class="ip-field fillable" data-field="ipv4-checksum" style="width: 50%;"><span
+                        class="field-label">Header Checksum</span><br><small>16 bits</small><span class="value"
+                        id="val-ipv4-checksum"></span></div>
+                  </div>
+                  <div class="ip-header-row">
+                    <div class="ip-field fillable" data-field="srcIp" style="width: 100%;">
+                      <span class="field-label">Source IP Address</span><br>
+                      <span class="value" id="val-srcIp"></span>
+                    </div>
+                  </div>
+                  <div class="ip-header-row">
+                    <div class="ip-field fillable" data-field="dstIp" style="width: 100%;">
+                      <span class="field-label">Destination IP Address</span><br>
+                      <span class="value" id="val-dstIp"></span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Transport Protocol Selector -->
+                <div class="d-flex justify-content-between align-items-center mt-4 mb-2 border-bottom pb-2">
+                  <h6 class="fw-bold mb-0">Transport Layer Segment</h6>
+                  <select id="transport-selector" class="form-select form-select-sm" style="width: 150px;">
+                    <option value="" disabled selected>Select Protocol</option>
+                    <option value="TCP">TCP</option>
+                    <option value="UDP">UDP</option>
+                  </select>
+                </div>
+
+                <!-- TCP Grid -->
+                <div id="grid-tcp" class="ip-header-grid user-select-none d-none">
+                  <div class="ip-header-row">
+                    <div class="ip-field fillable" data-field="srcPort" style="width: 50%;">
+                      <span class="field-label">Source Port</span><br>
+                      <span class="value" id="val-srcPort"></span>
+                    </div>
+                    <div class="ip-field fillable" data-field="dstPort" style="width: 50%;">
+                      <span class="field-label">Destination Port</span><br>
+                      <span class="value" id="val-dstPort"></span>
+                    </div>
+                  </div>
+                  <div class="ip-header-row">
+                    <div class="ip-field fillable" data-field="tcp-seq" style="width: 100%;"><span
+                        class="field-label">Sequence Number</span><br><small>32 bits</small><span class="value"
+                        id="val-tcp-seq"></span></div>
+                  </div>
+                  <div class="ip-header-row">
+                    <div class="ip-field fillable" data-field="tcp-ack" style="width: 100%;"><span
+                        class="field-label">Acknowledgment Number</span><br><small>32 bits</small><span class="value"
+                        id="val-tcp-ack"></span></div>
+                  </div>
+                  <div class="ip-header-row">
+                    <div class="ip-field fillable" data-field="tcp-offset" style="width: 12.5%;"><span
+                        class="field-label">Offset</span><span class="value" id="val-tcp-offset"></span></div>
+                    <div class="ip-field fillable" data-field="tcp-rsvd" style="width: 9.375%;"><span
+                        class="field-label">Rsvd</span><span class="value" id="val-tcp-rsvd"></span></div>
+                    <div class="ip-field fillable" data-field="tcp-flags" style="width: 28.125%;"><span
+                        class="field-label">Flags</span><span class="value" id="val-tcp-flags"></span></div>
+                    <div class="ip-field fillable" data-field="tcp-window" style="width: 50%;"><span
+                        class="field-label">Window Size</span><span class="value" id="val-tcp-window"></span></div>
+                  </div>
+                  <div class="ip-header-row">
+                    <div class="ip-field fillable" data-field="tcp-checksum" style="width: 50%;"><span
+                        class="field-label">Checksum</span><span class="value" id="val-tcp-checksum"></span></div>
+                    <div class="ip-field fillable" data-field="tcp-urgent" style="width: 50%;"><span
+                        class="field-label">Urgent Pointer</span><span class="value" id="val-tcp-urgent"></span></div>
+                  </div>
+                </div>
+
+                <!-- UDP Grid -->
+                <div id="grid-udp" class="ip-header-grid user-select-none d-none">
+                  <div class="ip-header-row">
+                    <div class="ip-field fillable" data-field="srcPortUdp" style="width: 50%;">
+                      <span class="field-label">Source Port</span><br>
+                      <span class="value" id="val-srcPortUdp"></span>
+                    </div>
+                    <div class="ip-field fillable" data-field="dstPortUdp" style="width: 50%;">
+                      <span class="field-label">Destination Port</span><br>
+                      <span class="value" id="val-dstPortUdp"></span>
+                    </div>
+                  </div>
+                  <div class="ip-header-row">
+                    <div class="ip-field fillable" data-field="udp-length" style="width: 50%;"><span
+                        class="field-label">Length</span><br><small>16 bits</small><span class="value"
+                        id="val-udp-length"></span></div>
+                    <div class="ip-field fillable" data-field="udp-checksum" style="width: 50%;"><span
+                        class="field-label">Checksum</span><br><small>16 bits</small><span class="value"
+                        id="val-udp-checksum"></span></div>
+                  </div>
+                </div>
+
+                <div id="grid-none" class="text-center text-muted py-4 border rounded bg-light">
+                  Please select a Transport Protocol to configure its header.
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+          <!-- Tools & Network -->
+          <div class="col-xl-5">
+
+            <!-- Editor Panel -->
+            <div class="card border border-primary-subtle shadow-sm mb-3" id="editor-panel">
+              <div class="card-header bg-primary text-white pt-2 pb-2">
+                <h6 class="mb-0 fw-semibold">Field Editor</h6>
+              </div>
+              <div class="card-body bg-light">
+                <div id="editor-empty" class="text-muted small">Click any field in the headers to set its value.</div>
+                <div id="editor-active" class="d-none">
+                  <label id="editor-label" class="form-label fw-bold small text-uppercase mb-1">Field Name</label>
+                  <div class="input-group">
+                    <input type="text" id="editor-input" class="form-control" placeholder="Enter value...">
+                    <button class="btn btn-primary" id="btn-save-field">Save</button>
+                  </div>
+                  <div class="form-text small mt-1" id="editor-help">Leave empty to unset.</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Network Diagram -->
+            <div class="network-canvas" id="network-canvas">
+              <!-- Routers generated dynamically -->
+              <div class="node" id="pc1">
+                <div class="node-title">PC1 (Client)</div>
+                <div class="node-info">
+                  IP: <span class="text-primary">192.168.1.10/24</span><br>
+                  MAC: AA:AA:AA:AA:AA:AA<br>
+                  <button class="btn btn-sm btn-outline-secondary mt-2 p-1" style="font-size: 0.7rem;" id="btn-arp">View ARP Cache</button>
+                  <div id="arp-cache-popup" class="d-none position-absolute bg-white border border-secondary p-2 rounded shadow-sm" style="z-index: 100; font-size: 0.75rem; top: 0; left: 105%; min-width: 200px;">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                      <strong>ARP Cache</strong>
+                      <button type="button" class="btn-close" style="font-size: 0.5rem;" id="btn-close-arp"></button>
+                    </div>
+                    <table class="table table-sm table-bordered mb-0">
+                      <thead><tr><th>IP Address</th><th>MAC Address</th></tr></thead>
+                      <tbody id="arp-tbody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+              <div class="node" id="pc2">
+                <div class="node-title" id="pc2-title">PC2 (Target)</div>
+                <div class="node-info" id="pc2-info">
+                  IP: <span class="text-primary" id="pc2-ip-span">10.0.0.20/24</span><br>
+                  MAC: BB:BB:BB:BB:BB:BB<br>
+                  <span id="pc2-service" class="fw-bold mt-1 d-block text-success"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Event Log -->
+            <div class="card shadow-sm border-light-subtle">
+              <div class="card-header bg-white pt-2 pb-2">
+                <h6 class="mb-0 fw-semibold text-dark">Event Log</h6>
+              </div>
+              <div class="card-body p-0">
+                <div id="event-log" class="timeline-log m-0 border-0 rounded-bottom"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../js/sidebar.js"></script>
+  <script src="../js/pc-setup.js"></script>
+</body>
+
+</html>

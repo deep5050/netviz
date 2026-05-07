@@ -17,6 +17,16 @@ body {
   box-shadow: inset -1px 0 0 rgba(0, 0, 0, .1);
 }
 
+@media (min-width: 768px) {
+  .fixed-sidebar {
+    width: 240px !important;
+  }
+  main {
+    margin-left: 240px !important;
+    width: calc(100% - 240px) !important;
+  }
+}
+
 .sidebar .nav-link {
   color: #475569;
   font-weight: 500;

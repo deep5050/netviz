@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetViz - IP Fragmentation Puzzle</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .network-canvas {
+      position: relative;
+      height: 250px;
+      background-color: #f8f9fa;
+      border: 1px dashed #adb5bd;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .node {
+      position: absolute;
+      width: 150px;
+      padding: 10px;
+      background-color: #fff;
+      border: 2px solid #dee2e6;
+      border-radius: 8px;
+      text-align: center;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+      z-index: 5;
+    }
+    .node-title {
+      font-weight: bold;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 5px;
+      margin-bottom: 5px;
+    }
+    .router-node {
+      width: 80px;
+      height: 80px;
+      background-color: #0dcaf0;
+      color: #000;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      position: absolute;
+      z-index: 5;
+      text-align: center;
+      border: 3px solid #087990;
+      font-size: 0.8rem;
+    }
+    .link {
+      position: absolute;
+      background-color: #ced4da;
+      z-index: 1;
+      height: 4px;
+      transform-origin: 0 50%;
+    }
+    .timeline-log {
+      max-height: 200px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 0.9rem;
+      background: #212529;
+      color: #00ff00;
+      padding: 15px;
+      border-radius: 8px;
+    }
+    .fragment-card {
+      background: #fff;
+      border: 1px solid #dee2e6;
+      border-radius: 6px;
+      padding: 15px;
+      margin-bottom: 15px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      position: relative;
+    }
+    .btn-remove-frag {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+    }
+    .packet-anim {
+      position: absolute;
+      padding: 4px 8px;
+      border-radius: 4px;
+      color: white;
+      font-weight: bold;
+      font-size: 0.7rem;
+      white-space: nowrap;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+      z-index: 10;
+      transform: translate(-50%, -50%);
+      transition: top 1s linear, left 1s linear, opacity 0.3s;
+      background-color: #dc3545;
+    }
+  </style>
+</head>
+<body class="bg-light">
+  <div class="container-fluid">
+    <div class="row">
+      <nav id="sidebarMenu" class="col-md-3 col-lg-2 d-md-block bg-white sidebar collapse border-end vh-100 py-3 fixed-sidebar"></nav>
+      
+      <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+        <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+          <div>
+            <h1 class="h2 fw-bold text-dark mb-1">IP Fragmentation Puzzle</h1>
+            <p class="text-muted mb-0 small">Construct the correct fragments to transmit a large packet across a restricted MTU link.</p>
+          </div>
+          <div class="d-flex align-items-center gap-3">
+            <button id="btn-send" class="btn btn-success fw-semibold">Transmit Fragments</button>
+            <button id="btn-new" class="btn btn-primary fw-semibold">New Challenge</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <!-- Puzzle Configuration -->
+          <div class="col-xl-5 mb-4">
+            <div class="card shadow-sm border-light-subtle h-100">
+              <div class="card-header bg-white pt-3 pb-2">
+                <h5 class="mb-0 fw-semibold text-dark">Original Packet</h5>
+              </div>
+              <div class="card-body">
+                <div class="alert alert-info">
+                  <strong>Challenge:</strong> An ICMP Ping is being sent from PC1 to PC2. However, the router link has an MTU constraint! Split the original IP packet into valid fragments.
+                </div>
+                <ul class="list-group mb-3">
+                  <li class="list-group-item d-flex justify-content-between align-items-center">
+                    ICMP Data Size
+                    <span class="badge bg-primary rounded-pill fs-6" id="val-data-size">0</span>
+                  </li>
+                  <li class="list-group-item d-flex justify-content-between align-items-center text-muted">
+                    ICMP Header
+                    <span class="badge bg-secondary rounded-pill">8 bytes</span>
+                  </li>
+                  <li class="list-group-item d-flex justify-content-between align-items-center text-muted">
+                    IPv4 Header
+                    <span class="badge bg-secondary rounded-pill">20 bytes</span>
+                  </li>
+                  <li class="list-group-item d-flex justify-content-between align-items-center fw-bold bg-light">
+                    Total Original IP Packet Size
+                    <span class="badge bg-dark rounded-pill fs-6" id="val-total-size">0</span>
+                  </li>
+                  <li class="list-group-item d-flex justify-content-between align-items-center text-danger fw-bold border-danger mt-2">
+                    Link MTU
+                    <span class="badge bg-danger rounded-pill fs-6">1500 bytes</span>
+                  </li>
+                </ul>
+                <div class="small text-muted border p-3 rounded bg-white">
+                  <strong class="text-dark">Rules:</strong><br>
+                  1. The IPv4 Header is <strong>20 bytes</strong> and is attached to <em>every</em> fragment.<br>
+                  2. <strong>Total Length</strong> includes the 20-byte IPv4 Header + the Fragment Payload.<br>
+                  3. Max payload per fragment = MTU - 20 = <strong>1480 bytes</strong>.<br>
+                  4. <strong>Fragment Offset</strong> is measured in 8-byte blocks (Payload / 8).<br>
+                  5. <strong>MF Flag</strong> is 1 if more fragments follow, 0 for the final fragment.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Network & Fragments -->
+          <div class="col-xl-7 mb-4">
+            <div class="network-canvas" id="network-canvas">
+              <div class="node" id="pc1" style="top:50%; left:30px; transform:translateY(-50%)">
+                <div class="node-title">PC1 (Sender)</div>
+              </div>
+              <div class="router-node" id="router" style="top:50%; left:50%; transform:translate(-50%,-50%)">
+                Router<br><small>MTU 1500</small>
+              </div>
+              <div class="node" id="pc2" style="top:50%; right:30px; transform:translateY(-50%)">
+                <div class="node-title">PC2 (Receiver)</div>
+              </div>
+            </div>
+
+            <div class="card shadow-sm border-light-subtle mb-3">
+              <div class="card-header bg-white pt-3 pb-2 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-semibold text-dark">Fragments</h5>
+                <button class="btn btn-sm btn-outline-primary fw-semibold" id="btn-add-frag">+ Add Fragment</button>
+              </div>
+              <div class="card-body bg-light" id="fragments-container" style="max-height: 400px; overflow-y: auto;">
+                <!-- Fragment cards will be generated here -->
+              </div>
+            </div>
+
+            <!-- Event Log -->
+            <div class="card shadow-sm border-light-subtle">
+              <div class="card-header bg-white pt-2 pb-2">
+                <h6 class="mb-0 fw-semibold text-dark">Event Log</h6>
+              </div>
+              <div class="card-body p-0">
+                <div id="event-log" class="timeline-log m-0 border-0 rounded-bottom"></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../js/sidebar.js"></script>
+  <script src="../js/fragmentation.js"></script>
+</body>
+</html>

@@ -13,6 +13,9 @@ document.addEventListener("DOMContentLoaded", () => {
     { title: "CIDR Visualizer", url: pagesPrefix + "cidr.html" },
     { title: "Protocol Headers", url: pagesPrefix + "headers.html" },
     { title: "DHCP Animation", url: pagesPrefix + "dhcp.html" },
+    { header: "Interactive Games" },
+    { title: "Connection Challenge", url: pagesPrefix + "pc-setup.html" },
+    { title: "IP Fragmentation", url: pagesPrefix + "fragmentation.html" },
     { header: "Core Protocols" },
     { title: "ARP Discovery", url: pagesPrefix + "arp.html" },
     { title: "ICMP & Traceroute", url: pagesPrefix + "icmp.html" },
@@ -20,6 +23,8 @@ document.addEventListener("DOMContentLoaded", () => {
     { header: "Switching & VLANs" },
     { title: "VLAN Domains", url: pagesPrefix + "vlan-domain.html" },
     { title: "Access & Trunk Links", url: pagesPrefix + "vlan-trunk.html" },
+    { header: "Routing & NAT" },
+    { title: "NAT & PAT", url: pagesPrefix + "nat.html" },
     { header: "Linux Networking" },
     { title: "Kernel RX Path", url: pagesPrefix + "kernel-rx.html" },
     { title: "Netfilter / iptables", url: pagesPrefix + "iptables.html" }
