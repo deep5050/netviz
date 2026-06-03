@@ -20,6 +20,7 @@ document.addEventListener("DOMContentLoaded", () => {
     { title: "ARP Discovery", url: pagesPrefix + "arp.html" },
     { title: "ICMP & Traceroute", url: pagesPrefix + "icmp.html" },
     { title: "TCP State Machine", url: pagesPrefix + "tcp-state.html" },
+    { title: "DNS Resolution", url: pagesPrefix + "dns-journey.html" },
     { header: "Switching & VLANs" },
     { title: "VLAN Domains", url: pagesPrefix + "vlan-domain.html" },
     { title: "Access & Trunk Links", url: pagesPrefix + "vlan-trunk.html" },
