@@ -16,6 +16,7 @@ document.addEventListener("DOMContentLoaded", () => {
     { header: "Interactive Games" },
     { title: "Connection Challenge", url: pagesPrefix + "pc-setup.html" },
     { title: "IP Fragmentation", url: pagesPrefix + "fragmentation.html" },
+    { title: "Physical Cabling Lab", url: pagesPrefix + "cabling-lab.html" },
     { header: "Core Protocols" },
     { title: "ARP Discovery", url: pagesPrefix + "arp.html" },
     { title: "ICMP & Traceroute", url: pagesPrefix + "icmp.html" },

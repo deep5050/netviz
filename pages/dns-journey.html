@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NetViz - DNS Resolution Journey Map</title>
-  <meta name="description" content="Visualizing recursive and iterative DNS query resolution step-by-step from Client cache to Root, TLD, and Authoritative servers.">
+  <meta name="description"
+    content="Visualizing recursive and iterative DNS query resolution step-by-step from Client cache to Root, TLD, and Authoritative servers.">
   <!-- Bootstrap 5 CSS -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <!-- Custom CSS -->
@@ -179,17 +181,20 @@
     }
   </style>
 </head>
+
 <body class="bg-light">
   <div class="container-fluid">
     <div class="row">
       <!-- Dynamic Sidebar -->
-      <nav id="sidebarMenu" class="col-md-3 col-lg-2 d-md-block bg-white sidebar collapse border-end vh-100 py-3 fixed-sidebar"></nav>
+      <nav id="sidebarMenu"
+        class="col-md-3 col-lg-2 d-md-block bg-white sidebar collapse border-end vh-100 py-3 fixed-sidebar"></nav>
 
       <!-- Main content -->
       <main class="col-md-9 ms-sm-auto col-lg-10 px-md-5 py-4">
-        
+
         <!-- Header Section -->
-        <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <div
+          class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
           <h1 class="h2 fw-bold text-dark">DNS Resolution Journey Map</h1>
           <div class="d-flex align-items-center gap-2">
             <div class="btn-group shadow-sm">
@@ -201,7 +206,8 @@
         </div>
 
         <p class="lead text-muted mb-4">
-          Trace a DNS query step-by-step through the internet's hierarchical database. Observe how clients interact with Recursive Resolvers, Root servers, TLDs, and Authoritative nameservers.
+          Trace a DNS query step-by-step through the internet's hierarchical database. Observe how clients interact with
+          Recursive Resolvers, Root servers, TLDs, and Authoritative nameservers.
         </p>
 
         <!-- Controls Row -->
@@ -209,7 +215,8 @@
           <div class="card-body bg-white rounded-3 p-3">
             <div class="row g-3 align-items-center">
               <div class="col-md-4">
-                <label for="scenario-select" class="form-label fw-semibold small text-muted text-uppercase mb-1">Scenario Mode</label>
+                <label for="scenario-select"
+                  class="form-label fw-semibold small text-muted text-uppercase mb-1">Scenario Mode</label>
                 <select id="scenario-select" class="form-select">
                   <option value="cold-start">Cold Start (Full Iterative Lookup)</option>
                   <option value="client-cache">Client Local Cache Hit</option>
@@ -219,15 +226,18 @@
               </div>
 
               <div class="col-md-4" id="custom-domain-container" style="display: none;">
-                <label for="domain-input" class="form-label fw-semibold small text-muted text-uppercase mb-1">Custom Domain</label>
+                <label for="domain-input" class="form-label fw-semibold small text-muted text-uppercase mb-1">Custom
+                  Domain</label>
                 <div class="input-group">
                   <span class="input-group-text bg-light font-monospace small">https://</span>
-                  <input type="text" id="domain-input" class="form-control font-monospace" placeholder="example.org" value="wikipedia.org">
+                  <input type="text" id="domain-input" class="form-control font-monospace" placeholder="example.org"
+                    value="wikipedia.org">
                 </div>
               </div>
 
               <div class="col-md-4">
-                <label for="speed-control" class="form-label fw-semibold small text-muted text-uppercase mb-1">Animation Speed</label>
+                <label for="speed-control" class="form-label fw-semibold small text-muted text-uppercase mb-1">Animation
+                  Speed</label>
                 <select id="speed-control" class="form-select">
                   <option value="2500">Slow (2.5s)</option>
                   <option value="1500" selected>Normal (1.5s)</option>
@@ -245,10 +255,14 @@
               <!-- SVG Connection Lines -->
               <svg class="connections" id="connections-svg">
                 <!-- Lines will be dynamically updated or statically drawn -->
-                <path id="line-client-resolver" d="" stroke="#cbd5e1" stroke-width="3" stroke-dasharray="6,6" fill="none"/>
-                <path id="line-resolver-root" d="" stroke="#cbd5e1" stroke-width="3" stroke-dasharray="6,6" fill="none"/>
-                <path id="line-resolver-tld" d="" stroke="#cbd5e1" stroke-width="3" stroke-dasharray="6,6" fill="none"/>
-                <path id="line-resolver-auth" d="" stroke="#cbd5e1" stroke-width="3" stroke-dasharray="6,6" fill="none"/>
+                <path id="line-client-resolver" d="" stroke="#cbd5e1" stroke-width="3" stroke-dasharray="6,6"
+                  fill="none" />
+                <path id="line-resolver-root" d="" stroke="#cbd5e1" stroke-width="3" stroke-dasharray="6,6"
+                  fill="none" />
+                <path id="line-resolver-tld" d="" stroke="#cbd5e1" stroke-width="3" stroke-dasharray="6,6"
+                  fill="none" />
+                <path id="line-resolver-auth" d="" stroke="#cbd5e1" stroke-width="3" stroke-dasharray="6,6"
+                  fill="none" />
               </svg>
 
               <!-- Node: Client (Local Host) -->
@@ -428,4 +442,5 @@
   <script src="../js/dns-journey.js"></script>
   <script src="../js/sidebar.js"></script>
 </body>
+
 </html>

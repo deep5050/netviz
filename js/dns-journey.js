@@ -59,7 +59,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function getDeterministicIP(domain) {
         if (domain === 'example.com') return '93.184.216.34';
         if (domain === 'wikipedia.org') return '208.80.154.224';
-        
+
         let hash = 0;
         for (let i = 0; i < domain.length; i++) {
             hash = domain.charCodeAt(i) + ((hash << 5) - hash);
@@ -106,7 +106,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function generateSteps() {
         const scenario = scenarioSelect.value;
         let domain = 'example.com';
-        
+
         if (scenario === 'custom-domain') {
             const val = domainInput.value.trim().toLowerCase();
             if (val) domain = val;

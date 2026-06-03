@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetViz - Physical Cabling Lab</title>
+  <meta name="description" content="Learn how to wire local networks using copper RJ45 and Fiber Optic cables across PCs, hubs, switches, routers, ONUs, and WAN gateways.">
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .canvas-container {
+      position: relative;
+      height: 520px;
+      background-color: #f8fafc;
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 2rem;
+      user-select: none;
+    }
+
+    svg.cable-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .device {
+      position: absolute;
+      width: 150px;
+      background-color: #ffffff;
+      border: 2px solid #94a3b8;
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+      z-index: 5;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      cursor: grab;
+    }
+
+    .device.dragging {
+      cursor: grabbing;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+      z-index: 100;
+    }
+
+    .device:hover {
+      border-color: #64748b;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+    }
+
+    .device-title {
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: #1e293b;
+      margin-bottom: 8px;
+    }
+
+    .device-icon {
+      font-size: 2.2rem;
+      margin-bottom: 5px;
+    }
+
+    .ports-container {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: #f1f5f9;
+      padding: 6px;
+      border-radius: 6px;
+    }
+
+    .port {
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.15s ease;
+    }
+
+    /* RJ45 Copper Port styling */
+    .port.port-copper {
+      background-color: #e2e8f0;
+      border: 2px solid #b45309; /* amber/brown border */
+      color: #b45309;
+    }
+    .port.port-copper:hover {
+      background-color: #ffedd5;
+      transform: scale(1.1);
+    }
+
+    /* Fiber Optic Port styling */
+    .port.port-fiber {
+      background-color: #e2e8f0;
+      border: 2px solid #0891b2; /* cyan border */
+      color: #0891b2;
+    }
+    .port.port-fiber:hover {
+      background-color: #ecfeff;
+      transform: scale(1.1);
+    }
+
+    /* Active connection / selected port */
+    .port.selected {
+      background-color: #3b82f6 !important;
+      color: #ffffff !important;
+      border-color: #2563eb !important;
+      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.4);
+      animation: pulse 1s infinite alternate;
+    }
+
+    .port.connected {
+      background-color: #10b981 !important;
+      color: #ffffff !important;
+      border-color: #059669 !important;
+    }
+
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.15); }
+    }
+
+    /* Tool selection active styling */
+    .tool-btn.active {
+      background-color: #3b82f6 !important;
+      color: #ffffff !important;
+      border-color: #2563eb !important;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
+
+    .packet {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      background-color: #3b82f6;
+      border-radius: 50%;
+      box-shadow: 0 0 10px rgba(59, 130, 246, 0.8);
+      z-index: 10;
+      opacity: 0;
+      transform: translate(-50%, -50%);
+    }
+
+    .packet.success {
+      background-color: #10b981;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.8);
+    }
+
+    .packet.fail {
+      background-color: #ef4444;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.8);
+    }
+
+    /* Checklist overrides */
+    .checklist-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 0.5rem;
+      font-size: 0.85rem;
+    }
+
+    .checklist-icon {
+      font-size: 1.1rem;
+    }
+
+    .checklist-item.done {
+      text-decoration: line-through;
+      color: #94a3b8;
+    }
+
+    .log-panel {
+      max-height: 240px;
+      overflow-y: auto;
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+      font-family: monospace;
+      font-size: 0.8rem;
+    }
+
+    .log-entry {
+      margin-bottom: 4px;
+      border-bottom: 1px solid #f1f5f9;
+      padding-bottom: 4px;
+    }
+
+    .log-error {
+      color: #ef4444;
+      font-weight: 700;
+    }
+
+    .log-success {
+      color: #10b981;
+      font-weight: 700;
+    }
+
+    /* Tooltip styling */
+    .port::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      bottom: 125%;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: #1e293b;
+      color: #ffffff;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 0.6rem;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+      z-index: 100;
+    }
+
+    .port:hover::after {
+      opacity: 1;
+    }
+
+    .cable-label {
+      font-size: 0.65rem;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 10px;
+      position: absolute;
+      transform: translate(-50%, -50%);
+      z-index: 3;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="bg-light">
+  <div class="container-fluid">
+    <div class="row">
+      <!-- Sidebar Nav -->
+      <nav id="sidebarMenu" class="col-md-3 col-lg-2 d-md-block bg-white sidebar collapse border-end vh-100 py-3 fixed-sidebar"></nav>
+
+      <!-- Main content -->
+      <main class="col-md-9 ms-sm-auto col-lg-10 px-md-5 py-4">
+        
+        <!-- Header -->
+        <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+          <h1 class="h2 fw-bold text-dark">Physical Cabling Lab</h1>
+          <button id="btn-reset" class="btn btn-outline-danger fw-semibold">Reset Lab 🔄</button>
+        </div>
+
+        <p class="lead text-muted mb-4">
+          Learn how local area networks (LANs) connect physically to wide area networks (WANs). Click a cable tool below, then connect device ports by clicking on them.
+        </p>
+
+        <!-- Cabling Tools Panel -->
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body bg-white rounded-3 p-3">
+            <h6 class="fw-bold text-muted small text-uppercase mb-3">1. Select Cable Type</h6>
+            <div class="d-flex flex-wrap gap-3">
+              <button id="tool-copper" class="btn btn-outline-primary tool-btn active d-flex align-items-center gap-2 fw-semibold">
+                🔌 RJ45 Copper Ethernet Cable (Cat6)
+              </button>
+              <button id="tool-fiber" class="btn btn-outline-primary tool-btn d-flex align-items-center gap-2 fw-semibold">
+                🎗️ Fiber Optic Cable (Single-mode)
+              </button>
+              <button id="tool-delete" class="btn btn-outline-danger tool-btn d-flex align-items-center gap-2 fw-semibold">
+                ✂️ Cut Cable (Delete Wire)
+              </button>
+            </div>
+            <div class="form-text mt-2 text-muted" id="tool-desc">
+              Active Tool: <strong>Copper Ethernet</strong>. Drag/click to connect Ethernet ports (PCs, Hubs, Switches, Router LAN, ONU LAN).
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <!-- Simulation Canvas Column -->
+          <div class="col-xl-8 col-lg-12">
+            <div class="canvas-container" id="canvas-container">
+              <!-- Cable SVGs layer -->
+              <svg class="cable-svg" id="cable-svg">
+                <!-- Cables dynamically drawn here -->
+              </svg>
+
+              <!-- Animated packet -->
+              <div class="packet" id="packet"></div>
+
+              <!-- Node: PC1 -->
+              <div class="device" id="dev-pc1" style="left: 6%; top: 12%;">
+                <div class="device-icon">💻</div>
+                <div class="device-title">PC 1</div>
+                <div class="ports-container">
+                  <div class="port port-copper" data-device="pc1" data-port="eth0" data-type="copper" data-tooltip="Ethernet (eth0)">eth</div>
+                </div>
+              </div>
+
+              <!-- Node: PC2 -->
+              <div class="device" id="dev-pc2" style="left: 6%; top: 58%;">
+                <div class="device-icon">💻</div>
+                <div class="device-title">PC 2</div>
+                <div class="ports-container">
+                  <div class="port port-copper" data-device="pc2" data-port="eth0" data-type="copper" data-tooltip="Ethernet (eth0)">eth</div>
+                </div>
+              </div>
+
+              <!-- Node: Hub -->
+              <div class="device" id="dev-hub" style="left: 35%; top: 58%;">
+                <div class="device-icon">🧱</div>
+                <div class="device-title">Ethernet Hub</div>
+                <div class="ports-container">
+                  <div class="port port-copper" data-device="hub" data-port="p1" data-type="copper" data-tooltip="Port 1">1</div>
+                  <div class="port port-copper" data-device="hub" data-port="p2" data-type="copper" data-tooltip="Port 2">2</div>
+                  <div class="port port-copper" data-device="hub" data-port="p3" data-type="copper" data-tooltip="Port 3">3</div>
+                  <div class="port port-copper" data-device="hub" data-port="p4" data-type="copper" data-tooltip="Port 4">4</div>
+                </div>
+              </div>
+
+              <!-- Node: Switch -->
+              <div class="device" id="dev-switch" style="left: 35%; top: 12%;">
+                <div class="device-icon">🔀</div>
+                <div class="device-title">Network Switch</div>
+                <div class="ports-container">
+                  <div class="port port-copper" data-device="switch" data-port="p1" data-type="copper" data-tooltip="Port 1">1</div>
+                  <div class="port port-copper" data-device="switch" data-port="p2" data-type="copper" data-tooltip="Port 2">2</div>
+                  <div class="port port-copper" data-device="switch" data-port="p3" data-type="copper" data-tooltip="Port 3">3</div>
+                  <div class="port port-copper" data-device="switch" data-port="p4" data-type="copper" data-tooltip="Port 4">4</div>
+                </div>
+              </div>
+
+              <!-- Node: Router -->
+              <div class="device" id="dev-router" style="left: 65%; top: 12%;">
+                <div class="device-icon">⚙️</div>
+                <div class="device-title">Router</div>
+                <div class="ports-container">
+                  <div class="port port-copper" data-device="router" data-port="lan" data-type="copper" data-tooltip="LAN (Gateway)">lan</div>
+                  <div class="port port-copper" data-device="router" data-port="wan" data-type="copper" data-tooltip="WAN">wan</div>
+                </div>
+              </div>
+
+              <!-- Node: ONU -->
+              <div class="device" id="dev-onu" style="left: 65%; top: 58%;">
+                <div class="device-icon">📟</div>
+                <div class="device-title">ONU (Fiber Modem)</div>
+                <div class="ports-container">
+                  <div class="port port-copper" data-device="onu" data-port="lan" data-type="copper" data-tooltip="LAN (Ethernet)">lan</div>
+                  <div class="port port-fiber" data-device="onu" data-port="fiber" data-type="fiber" data-tooltip="Fiber Optic (PON)">fib</div>
+                </div>
+              </div>
+
+              <!-- Node: WAN / Internet -->
+              <div class="device" id="dev-wan" style="left: 90%; top: 35%;">
+                <div class="device-icon">🌍</div>
+                <div class="device-title">WAN (ISP Fiber)</div>
+                <div class="ports-container">
+                  <div class="port port-fiber" data-device="wan" data-port="line" data-type="fiber" data-tooltip="Fiber Optic Line">fib</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Objectives & Testing Column -->
+          <div class="col-xl-4 col-lg-12">
+            <!-- Objectives Panel -->
+            <div class="card border-0 shadow-sm mb-4">
+              <div class="card-header bg-white pt-3 border-bottom-0">
+                <h5 class="fw-bold text-dark mb-0">🎯 Lab Objectives</h5>
+              </div>
+              <div class="card-body p-3 pt-2">
+                <div class="checklist" id="checklist">
+                  <div class="checklist-item" id="obj-pc-lan">
+                    <span class="checklist-icon">❌</span>
+                    <span>Connect PC1 and PC2 to LAN ports (Hub or Switch)</span>
+                  </div>
+                  <div class="checklist-item" id="obj-lan-router">
+                    <span class="checklist-icon">❌</span>
+                    <span>Connect LAN (Hub or Switch) to Router LAN gateway</span>
+                  </div>
+                  <div class="checklist-item" id="obj-router-onu">
+                    <span class="checklist-icon">❌</span>
+                    <span>Connect Router WAN to ONU LAN port</span>
+                  </div>
+                  <div class="checklist-item" id="obj-onu-wan">
+                    <span class="checklist-icon">❌</span>
+                    <span>Connect ONU Fiber port to WAN/Internet line</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Testing Panel -->
+            <div class="card border-0 shadow-sm mb-4">
+              <div class="card-header bg-white pt-3 border-bottom-0">
+                <h5 class="fw-bold text-dark mb-0">🧪 Connectivity Tester</h5>
+              </div>
+              <div class="card-body p-3 pt-2">
+                <div class="row g-2 mb-3">
+                  <div class="col-6">
+                    <label for="ping-src" class="form-label fw-semibold small text-muted">From</label>
+                    <select id="ping-src" class="form-select form-select-sm">
+                      <option value="pc1">PC 1</option>
+                      <option value="pc2">PC 2</option>
+                    </select>
+                  </div>
+                  <div class="col-6">
+                    <label for="ping-dst" class="form-label fw-semibold small text-muted">To</label>
+                    <select id="ping-dst" class="form-select form-select-sm">
+                      <option value="pc2">PC 2</option>
+                      <option value="wan">WAN / Internet</option>
+                    </select>
+                  </div>
+                </div>
+                <button id="btn-ping" class="btn btn-primary btn-sm w-100 fw-bold shadow-sm">Send Ping (ICMP Echo) 🚀</button>
+              </div>
+            </div>
+
+            <!-- Console Log -->
+            <div class="card border-0 shadow-sm mb-4">
+              <div class="card-header bg-white pt-3 border-bottom-0">
+                <h5 class="fw-bold text-dark mb-0">📋 Event Log</h5>
+              </div>
+              <div class="card-body p-3 pt-2">
+                <div class="log-panel" id="log-panel">
+                  <div class="log-entry">System ready. Select a tool and click ports to build connections.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../js/cabling-lab.js"></script>
+  <script src="../js/sidebar.js"></script>
+</body>
+</html>
