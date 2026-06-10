@@ -143,18 +143,17 @@
 
         <!-- Hero Section -->
         <div class="hero-section text-center">
-          <h1 class="hero-title">NetViz: The Network Sandbox</h1>
+          <h1 class="hero-title">NetViz: Network Visualizations</h1>
 
           <div class="hero-text mb-4 mx-auto">
-            <p>
-              Welcome to <strong>NetViz</strong>, an interactive educational suite designed to peel back the layers of
-              complex networking protocols, routing mechanics, and the Linux network stack.
+            <p class="lead fw-semibold">
+              An interactive educational suite visualizing complex networking concepts.
             </p>
             <p>
               Whether you are learning about IP addressing, studying the intricacies of TCP connection states, or trying
               to visualize how the Linux kernel processes packets, NetViz provides high-fidelity, real-time animations
               that make these abstract concepts concrete. Select a module from the menu below or the sidebar to start
-              experimenting in a risk-free, visual sandbox.
+              experimenting.
             </p>
           </div>
 
@@ -198,17 +197,6 @@
                 </div>
               </div>
             </div>
-            <div class="col">
-              <div class="card module-card shadow-sm">
-                <div class="card-body text-center p-4">
-                  <div class="module-icon">📡</div>
-                  <h5 class="card-title fw-bold">DHCP Animation</h5>
-                  <p class="card-text text-muted small">Visualize the DORA (Discover, Offer, Request, Acknowledge)
-                    process of IP address assignment.</p>
-                  <a href="pages/dhcp.html" class="btn btn-outline-primary mt-2">Launch Module</a>
-                </div>
-              </div>
-            </div>
           </div>
 
           <!-- Category: Interactive Games -->
@@ -219,7 +207,8 @@
                 <div class="card-body text-center p-4">
                   <div class="module-icon">🎮</div>
                   <h5 class="card-title fw-bold">Connection Challenge</h5>
-                  <p class="card-text text-muted small">A challenge to fill necessary information (IP, MAC, Ports) to establish a connection between PCs.</p>
+                  <p class="card-text text-muted small">A challenge to fill necessary information (IP, MAC, Ports) to
+                    establish a connection between PCs.</p>
                   <a href="pages/pc-setup.html" class="btn btn-outline-primary mt-2">Launch Module</a>
                 </div>
               </div>
@@ -229,7 +218,8 @@
                 <div class="card-body text-center p-4">
                   <div class="module-icon">🧩</div>
                   <h5 class="card-title fw-bold">IP Fragmentation</h5>
-                  <p class="card-text text-muted small">Solve fragmentation puzzles by calculating offset and size for packets passing through narrow MTU routes.</p>
+                  <p class="card-text text-muted small">Solve fragmentation puzzles by calculating offset and size for
+                    packets passing through narrow MTU routes.</p>
                   <a href="pages/fragmentation.html" class="btn btn-outline-primary mt-2">Launch Module</a>
                 </div>
               </div>
@@ -239,7 +229,8 @@
                 <div class="card-body text-center p-4">
                   <div class="module-icon">🔌</div>
                   <h5 class="card-title fw-bold">Physical Cabling Lab</h5>
-                  <p class="card-text text-muted small">Connect copper Ethernet and Fiber Optic cables across devices, routers, ONUs, and WAN gateways.</p>
+                  <p class="card-text text-muted small">Connect copper Ethernet and Fiber Optic cables across devices,
+                    routers, ONUs, and WAN gateways.</p>
                   <a href="pages/cabling-lab.html" class="btn btn-outline-primary mt-2">Launch Module</a>
                 </div>
               </div>
@@ -257,6 +248,17 @@
                   <p class="card-text text-muted small">Watch how a node discovers MAC addresses on a local subnet via
                     broadcast requests and unicast replies.</p>
                   <a href="pages/arp.html" class="btn btn-outline-primary mt-2">Launch Module</a>
+                </div>
+              </div>
+            </div>
+            <div class="col">
+              <div class="card module-card shadow-sm">
+                <div class="card-body text-center p-4">
+                  <div class="module-icon">📡</div>
+                  <h5 class="card-title fw-bold">DHCP Animation</h5>
+                  <p class="card-text text-muted small">Visualize the DORA (Discover, Offer, Request, Acknowledge)
+                    process of IP address assignment.</p>
+                  <a href="pages/dhcp.html" class="btn btn-outline-primary mt-2">Launch Module</a>
                 </div>
               </div>
             </div>
@@ -287,7 +289,8 @@
                 <div class="card-body text-center p-4">
                   <div class="module-icon">🔍</div>
                   <h5 class="card-title fw-bold">DNS Resolution</h5>
-                  <p class="card-text text-muted small">Trace a DNS query step-by-step from the local cache and recursive resolver up to the Root, TLD, and Authoritative nameservers.</p>
+                  <p class="card-text text-muted small">Trace a DNS query step-by-step from the local cache and
+                    recursive resolver up to the Root, TLD, and Authoritative nameservers.</p>
                   <a href="pages/dns-journey.html" class="btn btn-outline-primary mt-2">Launch Module</a>
                 </div>
               </div>
@@ -329,7 +332,8 @@
                 <div class="card-body text-center p-4">
                   <div class="module-icon">🛡️</div>
                   <h5 class="card-title fw-bold">NAT & PAT</h5>
-                  <p class="card-text text-muted small">Visualize Connection Tracking (conntrack) and how a NAT Router dynamically rewrites IP addresses and Ports.</p>
+                  <p class="card-text text-muted small">Visualize Connection Tracking (conntrack) and how a NAT Router
+                    dynamically rewrites IP addresses and Ports.</p>
                   <a href="pages/nat.html" class="btn btn-outline-primary mt-2">Launch Module</a>
                 </div>
               </div>
@@ -364,12 +368,31 @@
           </div>
 
         </div>
+
+        <!-- Footer -->
+        <footer class="text-center py-4 mt-5 border-top text-muted small">
+          <p class="mb-0">Built with ❤️ & Antigravity by <strong>Dipankar Pal</strong></p>
+        </footer>
       </main>
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
   <script src="js/sidebar.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const hero = document.querySelector(".hero-section");
+      if (hero) {
+        hero.addEventListener("mousemove", (e) => {
+          const rect = hero.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          hero.style.setProperty("--mouse-x", `${x}px`);
+          hero.style.setProperty("--mouse-y", `${y}px`);
+        });
+      }
+    });
+  </script>
 </body>
 
 </html>
