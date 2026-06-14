@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetViz - BGP Pathfinder</title>
+  <meta name="description" content="Explore Autonomous Systems and Border Gateway Protocol (BGP) routing, link failures, and table convergence.">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .bgp-table-container {
+      max-height: 250px;
+      overflow-y: auto;
+    }
+    .as-badge {
+      font-size: 0.8rem;
+      padding: 0.25rem 0.5rem;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body class="bg-light">
+  
+  <div class="container-fluid">
+    <div class="row">
+      <!-- Sidebar Navigation -->
+      <nav id="sidebarMenu" class="col-md-3 col-lg-2 d-md-block bg-white sidebar collapse border-end vh-100 py-3 fixed-sidebar"></nav>
+
+      <!-- Main Content -->
+      <main class="col-md-9 ms-sm-auto col-lg-10 px-md-5 py-4 main-content">
+        <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+          <h1 class="h2 fw-bold text-dark">🧭 BGP Pathfinder</h1>
+          <div class="btn-group gap-2">
+            <button id="btn-send-packet" class="btn btn-primary fw-semibold rounded-2 shadow-sm">Send Data Packet</button>
+            <button id="btn-reset" class="btn btn-outline-secondary fw-semibold rounded-2 shadow-sm">Reset Peering Links</button>
+          </div>
+        </div>
+
+        <p class="lead text-muted mb-4">
+          Visualize Border Gateway Protocol (BGP) routing across Autonomous Systems (AS). Click on peering links to toggle failures, select AS nodes to view their dynamic routing tables, and watch path updates converge in real time.
+        </p>
+
+        <div class="row g-4">
+          <!-- Topology SVG Canvas -->
+          <div class="col-lg-8">
+            <div class="position-relative">
+              <svg id="bgp-canvas" class="bgp-svg-canvas">
+                <!-- SVG elements will be drawn dynamically in JS -->
+              </svg>
+              <div class="position-absolute top-0 end-0 m-3 bg-white bg-opacity-75 p-2 rounded border small shadow-sm">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <span class="d-inline-block rounded-circle bg-success" style="width:10px; height:10px;"></span>
+                  <span>Active BGP Path</span>
+                </div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <span class="d-inline-block rounded-circle bg-secondary" style="width:10px; height:10px;"></span>
+                  <span>Peering Session (Up)</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="d-inline-block border border-danger border-2 rounded-circle" style="width:10px; height:10px; border-style:dashed !important;"></span>
+                  <span>Peering Session (Down)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- BGP Routing Tables Panel -->
+          <div class="col-lg-4">
+            <div class="card shadow-sm h-100 border-light-subtle">
+              <div class="card-header bg-white pt-3 pb-2 border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold text-dark" id="routing-table-title">AS 100 Routing Table</h5>
+                <span class="badge bg-primary rounded-pill as-badge" id="routing-table-asn">AS 100</span>
+              </div>
+              <div class="card-body p-0">
+                <div class="p-3 bg-light border-bottom">
+                  <div class="text-muted small fw-bold text-uppercase mb-1">Origin Prefixes:</div>
+                  <div id="as-prefixes" class="font-monospace small">-</div>
+                </div>
+                <div class="bgp-table-container">
+                  <table class="table table-striped table-hover mb-0 bgp-table align-middle">
+                    <thead class="table-light">
+                      <tr>
+                        <th>Prefix</th>
+                        <th>AS-Path</th>
+                        <th>Next Hop</th>
+                        <th class="text-end">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="bgp-table-body">
+                      <!-- Dynamically populated -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Terminal Event Log -->
+        <div class="row mt-4">
+          <div class="col-12">
+            <div class="card shadow-sm border-light-subtle">
+              <div class="card-header bg-white pt-3 pb-2 fw-bold text-dark d-flex justify-content-between align-items-center">
+                <span>BGP Convergence Log</span>
+                <button id="btn-clear-log" class="btn btn-sm btn-outline-secondary py-1 px-2 rounded-2" style="font-size:0.75rem;">Clear Log</button>
+              </div>
+              <div class="card-body p-0">
+                <div id="event-log" class="font-monospace p-3 bg-dark text-light" style="height: 180px; overflow-y: auto; font-size: 0.85rem; line-height: 1.5;">
+                  <!-- Log items populated dynamically -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="text-center py-4 mt-5 border-top text-muted small">
+          <p class="mb-0">Built with ❤️ & Antigravity by <strong>Dipankar Pal</strong></p>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../js/sidebar.js"></script>
+  <script src="../js/bgp.js"></script>
+</body>
+</html>

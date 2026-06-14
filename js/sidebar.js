@@ -55,7 +55,8 @@ document.addEventListener("DOMContentLoaded", () => {
       name: "Routing & NAT",
       icon: "🧭",
       items: [
-        { title: "NAT & PAT", url: pagesPrefix + "nat.html" }
+        { title: "NAT & PAT", url: pagesPrefix + "nat.html" },
+        { title: "BGP Pathfinder", url: pagesPrefix + "bgp.html" }
       ]
     },
     {
